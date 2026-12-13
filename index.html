@@ -1,0 +1,3261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Patio de las Fotos: Sparking! ZERO v3 (3D)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-body: 'Inter', sans-serif;
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050811;
+      color: #f8fafc;
+      font-family: var(--font-body);
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    .spark-btn {
+      font-family: var(--font-display);
+      letter-spacing: 0.04em;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5), 0 8px 18px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+
+    .spark-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .spark-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    .spark-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 999px;
+    }
+
+    @keyframes flashOut {
+      0% { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+    .flash-anim {
+      animation: flashOut 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    #threeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 overflow-hidden select-none">
+
+  <div id="root" class="relative w-screen h-screen overflow-hidden flex flex-col">
+
+    <!-- CANVAS 3D THREE.JS -->
+    <canvas id="threeCanvas" class="absolute inset-0 w-full h-full z-0"></canvas>
+
+    <!-- FLASH CINEMÁTICO -->
+    <div id="cinematicFlash" class="pointer-events-none fixed inset-0 z-20 hidden bg-white"></div>
+
+    <!-- BANNER CENTRAL DE ANUNCIOS / CINEMÁTICAS -->
+    <div id="bannerBox" class="pointer-events-none fixed inset-x-0 top-20 sm:top-24 z-20 flex flex-col items-center px-4 opacity-0 transition-opacity duration-200">
+      <div id="bannerTitle" class="font-display text-2xl sm:text-4xl md:text-5xl font-bold italic uppercase tracking-wider text-center drop-shadow-[0_4px_14px_rgba(0,0,0,0.95)]"></div>
+      <div id="bannerSub" class="font-display text-xs sm:text-sm md:text-base font-semibold uppercase tracking-widest text-amber-200 mt-1 text-center drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]"></div>
+    </div>
+
+    <!-- BARRA DE CUENTA PERSISTENTE (VISIBLE EN LOBBY / MENÚS) -->
+    <div id="accountTopBar" class="relative z-20 w-full bg-slate-950/85 border-b border-white/15 backdrop-blur-md px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div id="acctAvatarBadge" class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-700 flex items-center justify-center font-display font-bold text-sm text-white border border-white/30">
+          LO
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="acctNickLabel" class="font-display text-sm sm:text-base font-bold text-white">GUERRERO</span>
+            <span id="acctLevelBadge" class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 font-display text-[11px] font-bold text-amber-300">NV. 0</span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-300">
+            <span>Código: <strong id="acctCodeLabel" class="text-cyan-300 font-display">SPK-0000-0000</strong></span>
+            <span>•</span>
+            <span id="acctXpLabel" class="text-slate-400">XP: 0/100</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center gap-1.5">
+          <span class="font-display text-xs font-bold text-amber-300">ZENI:</span>
+          <span id="acctZeniLabel" class="font-display text-sm sm:text-base font-bold text-yellow-300">0</span>
+        </div>
+        <button id="btnFriendsModal" class="spark-btn px-3 py-1.5 bg-slate-800 text-cyan-300 text-xs font-bold">👥 AMIGOS</button>
+        <button id="btnPhotosModal" class="spark-btn px-3 py-1.5 bg-slate-800 text-lime-300 text-xs font-bold">🖼 FOTOS 3D</button>
+        <button id="btnAccountModal" class="spark-btn px-3 py-1.5 bg-slate-800 text-slate-200 text-xs font-bold">⚙ CUENTA</button>
+        <button id="btnSoundToggle" class="spark-btn px-2.5 py-1.5 bg-slate-800 text-amber-300 text-xs font-bold">🔊 SFX</button>
+      </div>
+    </div>
+
+    <!-- HUD ESTILO SPARKING! ZERO DURANTE EL COMBATE 3D -->
+    <header id="battleHud" class="relative z-10 w-full px-2.5 sm:px-5 pt-2.5 flex flex-col gap-1.5 pointer-events-none hidden">
+      <div class="w-full max-w-7xl mx-auto grid grid-cols-[1fr_auto_1fr] items-start gap-2 sm:gap-4">
+
+        <!-- HUD JUGADOR 1 -->
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <div id="hudP1Portrait" class="w-11 h-11 sm:w-14 sm:h-14 rounded-xl bg-slate-900/90 border-2 border-cyan-400 overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
+              <img id="hudP1Img" src="" alt="P1" class="w-full h-full object-cover hidden" />
+              <span id="hudP1Init" class="font-display font-bold text-sm text-cyan-300">P1</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1 mb-0.5">
+                <div class="flex items-center gap-1.5 truncate">
+                  <span id="hudP1Name" class="font-display text-xs sm:text-base font-bold uppercase text-white truncate">LOLO ULTRA INSTINTO</span>
+                  <span id="hudP1BarsCount" class="px-1.5 py-0.2 rounded bg-emerald-500/25 border border-emerald-400/50 font-display text-[10px] sm:text-xs font-bold text-emerald-300">x3</span>
+                </div>
+                <span id="hudP1HpNum" class="font-display text-[11px] sm:text-xs font-bold text-emerald-300 shrink-0">3000</span>
+              </div>
+
+              <!-- Multi-barra de Vida P1 -->
+              <div class="w-full h-3.5 sm:h-4 rounded-lg bg-slate-950/90 border border-white/20 p-0.5 overflow-hidden">
+                <div id="hudP1HpFill" class="h-full w-full rounded-md transition-all duration-100"></div>
+              </div>
+
+              <!-- Ki + Sparking! -->
+              <div class="grid grid-cols-2 gap-1.5 mt-1">
+                <div class="flex items-center gap-1">
+                  <span class="font-display text-[9px] sm:text-[10px] font-bold text-sky-300">KI</span>
+                  <div class="flex-1 h-2 sm:h-2.5 rounded bg-slate-950/90 border border-sky-400/30 overflow-hidden p-[1px]">
+                    <div id="hudP1KiFill" class="h-full w-1/3 rounded-sm bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-75"></div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span id="hudP1SpkLabel" class="font-display text-[9px] sm:text-[10px] font-bold text-amber-300">SPK</span>
+                  <div class="flex-1 h-2 sm:h-2.5 rounded bg-slate-950/90 border border-amber-400/30 overflow-hidden p-[1px]">
+                    <div id="hudP1SpkFill" class="h-full w-1/4 rounded-sm bg-gradient-to-r from-amber-500 via-orange-400 to-lime-400 transition-all duration-75"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <div id="hudP1Combo" class="px-2.5 py-0.5 rounded-lg bg-slate-950/80 border border-cyan-400/40 hidden">
+              <span id="hudP1ComboNum" class="font-display text-lg sm:text-2xl font-bold italic text-cyan-300">0</span>
+              <span class="font-display text-[10px] sm:text-xs font-bold uppercase text-white ml-1">COMBO</span>
+            </div>
+            <span id="hudP1StatusTags" class="font-display text-[10px] sm:text-xs font-bold text-lime-300 drop-shadow"></span>
+          </div>
+        </div>
+
+        <!-- CENTRO: MODO, TIEMPO Y PAUSA -->
+        <div class="flex flex-col items-center gap-1">
+          <div class="px-3 sm:px-4 py-1 rounded-xl bg-slate-950/85 border border-white/20 backdrop-blur-md flex flex-col items-center">
+            <span id="hudModeLabel" class="font-display text-[9px] sm:text-[10px] font-bold tracking-widest text-amber-300 uppercase">COMBATE RÁPIDO</span>
+            <span id="hudTimer" class="font-display text-xl sm:text-2xl font-bold text-white leading-tight">120</span>
+          </div>
+          <button id="btnBattlePause" class="spark-btn pointer-events-auto px-3 py-1 bg-slate-900/90 text-amber-300 text-[10px] sm:text-xs font-bold">
+            ☰ PAUSA
+          </button>
+        </div>
+
+        <!-- HUD RIVAL / JEFE -->
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex flex-row-reverse items-center gap-2">
+            <div id="hudP2Portrait" class="w-11 h-11 sm:w-14 sm:h-14 rounded-xl bg-slate-900/90 border-2 border-rose-400 overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
+              <img id="hudP2Img" src="" alt="P2" class="w-full h-full object-cover hidden" />
+              <span id="hudP2Init" class="font-display font-bold text-sm text-rose-300">CPU</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1 mb-0.5">
+                <span id="hudP2HpNum" class="font-display text-[11px] sm:text-xs font-bold text-rose-300 shrink-0">3000</span>
+                <div class="flex items-center gap-1.5 truncate">
+                  <span id="hudP2BarsCount" class="px-1.5 py-0.2 rounded bg-rose-500/25 border border-rose-400/50 font-display text-[10px] sm:text-xs font-bold text-rose-300">x3</span>
+                  <span id="hudP2Name" class="font-display text-xs sm:text-base font-bold uppercase text-white truncate">RIVAL</span>
+                </div>
+              </div>
+
+              <div class="w-full h-3.5 sm:h-4 rounded-lg bg-slate-950/90 border border-white/20 p-0.5 overflow-hidden flex justify-end">
+                <div id="hudP2HpFill" class="h-full w-full rounded-md transition-all duration-100"></div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5 mt-1">
+                <div class="flex items-center gap-1">
+                  <div class="flex-1 h-2 sm:h-2.5 rounded bg-slate-950/90 border border-amber-400/30 overflow-hidden p-[1px] flex justify-end">
+                    <div id="hudP2SpkFill" class="h-full w-1/4 rounded-sm bg-gradient-to-l from-amber-500 via-orange-400 to-lime-400 transition-all duration-75"></div>
+                  </div>
+                  <span class="font-display text-[9px] sm:text-[10px] font-bold text-amber-300">SPK</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <div class="flex-1 h-2 sm:h-2.5 rounded bg-slate-950/90 border border-sky-400/30 overflow-hidden p-[1px] flex justify-end">
+                    <div id="hudP2KiFill" class="h-full w-1/3 rounded-sm bg-gradient-to-l from-sky-500 to-cyan-300 transition-all duration-75"></div>
+                  </div>
+                  <span class="font-display text-[9px] sm:text-[10px] font-bold text-sky-300">KI</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 flex-wrap">
+            <span id="hudP2StatusTags" class="font-display text-[10px] sm:text-xs font-bold text-rose-300 drop-shadow"></span>
+            <div id="hudP2Combo" class="px-2.5 py-0.5 rounded-lg bg-slate-950/80 border border-rose-400/40 hidden">
+              <span id="hudP2ComboNum" class="font-display text-lg sm:text-2xl font-bold italic text-rose-300">0</span>
+              <span class="font-display text-[10px] sm:text-xs font-bold uppercase text-white ml-1">COMBO</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARRA DE ACCIONES RÁPIDAS / COMANDOS EN COMBATE -->
+      <div class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pointer-events-auto">
+        <button id="cmdVanishBtn" class="spark-btn px-2.5 py-1 bg-slate-900/85 text-cyan-300 text-[10px] sm:text-xs font-bold">⚡ Z-VANISH [V]</button>
+        <button id="cmdCounterBtn" class="spark-btn px-2.5 py-1 bg-slate-900/85 text-amber-300 text-[10px] sm:text-xs font-bold">🛡 SUPER COUNTER [C]</button>
+        <button id="cmdSparkingBtn" class="spark-btn px-2.5 py-1 bg-slate-900/85 text-orange-300 text-[10px] sm:text-xs font-bold">🔥 SPARKING! [R]</button>
+        <button id="cmdLegendBtn" class="spark-btn px-2.5 py-1 bg-lime-950/90 border-lime-400/60 text-lime-300 text-[10px] sm:text-xs font-bold">🌿 FASE LEGENDARIA [T]</button>
+        <button id="cmdSwapBtn" class="spark-btn px-2.5 py-1 bg-indigo-950/90 border-indigo-400/50 text-indigo-200 text-[10px] sm:text-xs font-bold hidden">🔄 RELEVO 3v3 [Q]</button>
+        <button id="cmdSpecialBtn" class="spark-btn px-2.5 py-1 bg-sky-950/90 border-sky-400/50 text-sky-200 text-[10px] sm:text-xs font-bold">🔮 ESPECIAL [CTRL]</button>
+        <button id="cmdUltBtn" class="spark-btn px-2.5 py-1 bg-rose-950/90 border-rose-400/50 text-rose-200 text-[10px] sm:text-xs font-bold">💥 DEFINITIVA [CLICK DER]</button>
+      </div>
+
+      <!-- REFERENCIA DE CONTROLES SOLICITADOS -->
+      <div class="hidden xl:flex items-center justify-center gap-3 text-[11px] bg-slate-950/65 border border-white/10 rounded-full px-4 py-1 self-center text-slate-200">
+        <span><strong class="text-cyan-300">WASD</strong> Mover</span>
+        <span><strong class="text-cyan-300">Espacio</strong> Saltar (x2 Volar)</span>
+        <span><strong class="text-cyan-300">E</strong> Cargar Ki</span>
+        <span><strong class="text-amber-300">Click Izq</strong> Golpear</span>
+        <span><strong class="text-sky-300">Ctrl</strong> Ataque Especial</span>
+        <span><strong class="text-rose-400">Click Der</strong> Definitiva</span>
+        <span><strong class="text-lime-300">Botón Lateral Mouse + Mover</strong> Cámara 3D</span>
+      </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL DE MENÚS / MODOS / TIENDA -->
+    <main id="menuOverlay" class="relative z-10 flex-1 overflow-y-auto custom-scroll p-3 sm:p-6 flex items-start justify-center">
+      <div class="w-full max-w-7xl rounded-3xl bg-slate-900/90 border border-white/15 backdrop-blur-xl shadow-2xl p-4 sm:p-6 flex flex-col gap-5">
+
+        <!-- NAVEGACIÓN DE MODOS DE JUEGO + TIENDA ZENI -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-white/10 pb-3.5">
+          <button data-mode-tab="quick" class="mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-cyan-500 text-slate-950">⚔ Combate Rápido (1v1)</button>
+          <button data-mode-tab="team3v3" class="mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-slate-800 text-slate-200">👥 Equipos 3v3</button>
+          <button data-mode-tab="tournament" class="mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-slate-800 text-slate-200">🏆 Torneo del Poder</button>
+          <button data-mode-tab="training" class="mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-slate-800 text-slate-200">🥋 Entrenamiento</button>
+          <button data-mode-tab="raid" class="mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-slate-800 text-slate-200">🐉 Raid de Jefes</button>
+          <button data-mode-tab="story" class="mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-slate-800 text-slate-200">📖 Modo Historia</button>
+          <button data-mode-tab="friends" class="mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-slate-800 text-slate-200">🤝 Pelea entre Amigos</button>
+          <button data-mode-tab="shop" class="mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-amber-500/20 text-amber-300 border-amber-400/50">🛒 Tienda Zeni (&gt;20k)</button>
+        </div>
+
+        <!-- PANEL DINÁMICO DE COMBATE / MODOS -->
+        <div id="combatSetupPanel" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+          <!-- COLUMNA IZQUIERDA: SELECCIÓN DE LUCHADOR(ES) DESBLOQUEADOS -->
+          <div class="lg:col-span-7 rounded-2xl bg-slate-950/75 border border-white/10 p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 id="rosterPanelTitle" class="font-display text-base sm:text-lg font-bold uppercase text-cyan-300">TU LUCHADOR DESBLOQUEADO</h2>
+                <p id="rosterPanelSub" class="text-xs text-slate-400">Ropa fiel a las fotos, sombreado PBR realista y daño/rasgaduras progresivas en combate.</p>
+              </div>
+              <span id="teamSlotCounter" class="font-display text-xs font-bold text-amber-300">1 / 1 SELECCIONADO</span>
+            </div>
+
+            <div id="unlockedRosterGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[340px] overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+
+          <!-- COLUMNA DERECHA: ESCENARIO 3D, DETALLES DEL MODO Y LANZAR PELEA -->
+          <div class="lg:col-span-5 rounded-2xl bg-slate-950/75 border border-white/10 p-4 flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div>
+                <h3 class="font-display text-sm font-bold uppercase text-amber-300 mb-1.5">ESCENARIO 3D (TERCERA PERSONA)</h3>
+                <div id="stageSelectorGrid" class="grid grid-cols-2 gap-2"></div>
+              </div>
+
+              <div id="modeSpecificBox" class="rounded-xl bg-slate-900/90 border border-white/10 p-3 text-xs text-slate-300 flex flex-col gap-2"></div>
+            </div>
+
+            <button id="launchBattleBtn" class="spark-btn w-full py-3.5 bg-gradient-to-r from-lime-400 via-amber-400 to-orange-500 text-slate-950 font-display text-base sm:text-lg font-bold uppercase">
+              ▶ ENTRAR A LA ARENA 3D
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL DE TIENDA ZENI (TODOS LOS PERSONAJES CUESTAN > 20,000 ZENI) -->
+        <div id="shopPanel" class="hidden flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl bg-amber-500/10 border border-amber-400/30 p-3.5">
+            <div>
+              <h2 class="font-display text-lg sm:text-xl font-bold uppercase text-amber-300">TIENDA ZENI • ROSTER EXPANDIDO</h2>
+              <p class="text-xs text-slate-300">Cada luchador adicional cuesta más de 20,000 Zeni. Juega combates, torneos, raids o historias para ganar Zeni y XP.</p>
+            </div>
+            <div class="font-display text-base font-bold text-yellow-300">TU SALDO: <span id="shopZeniBalance">0</span> ZENI</div>
+          </div>
+          <div id="shopGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- MODAL DE CREACIÓN / EDICIÓN DE CUENTA -->
+    <div id="accountModal" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-white/20 p-5 sm:p-6 shadow-2xl flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <h2 id="acctModalTitle" class="font-display text-xl font-bold uppercase text-cyan-300">CREAR CUENTA DE GUERRERO</h2>
+          <button id="closeAcctModalBtn" class="spark-btn px-2.5 py-1 bg-slate-800 text-xs font-bold">✕</button>
+        </div>
+        <p class="text-xs text-slate-300">
+          Toda cuenta nueva comienza en <strong class="text-white">Nivel 0</strong>, con <strong class="text-amber-300">0 ZENI</strong> y únicamente con <strong class="text-cyan-300">Lolo Ultra Instinto</strong> desbloqueado.
+        </p>
+        <div class="flex flex-col gap-3">
+          <div>
+            <label class="block font-display text-xs font-bold uppercase text-slate-300 mb-1">Apodo / Nombre de Cuenta</label>
+            <input id="inputNickname" type="text" maxlength="20" placeholder="Ej: LoloZ" class="w-full rounded-xl bg-slate-950 border border-white/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block font-display text-xs font-bold uppercase text-slate-300 mb-1">Título / Tag</label>
+            <input id="inputTag" type="text" maxlength="18" placeholder="Ej: Instinto del Patio" class="w-full rounded-xl bg-slate-950 border border-white/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-cyan-400/30 p-3 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Tu Código de Amigos:</span>
+            <span id="modalFriendCodePreview" class="font-display text-sm font-bold text-cyan-300">SPK-0000-0000</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button id="btnResetAccount" class="spark-btn px-3 py-2 bg-rose-950 text-rose-300 text-xs font-bold">Reiniciar a Lv.0 / 0 Zeni</button>
+          <button id="btnSaveAccount" class="spark-btn px-5 py-2.5 bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 text-xs font-bold uppercase">Guardar Cuenta</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL DE AMIGOS (CÓDIGO DE AMIGOS) -->
+    <div id="friendsModal" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-white/20 p-5 sm:p-6 shadow-2xl flex flex-col gap-4 max-h-[88vh] overflow-y-auto custom-scroll">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <div>
+            <h2 class="font-display text-xl font-bold uppercase text-cyan-300">LISTA DE AMIGOS • CÓDIGO</h2>
+            <p class="text-xs text-slate-400">Tu código: <strong id="friendsMyCode" class="text-amber-300">SPK-0000-0000</strong></p>
+          </div>
+          <button id="closeFriendsModalBtn" class="spark-btn px-2.5 py-1 bg-slate-800 text-xs font-bold">✕</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="friendCodeInput" type="text" maxlength="14" placeholder="Código ej: SPK-7741-9022" class="flex-1 rounded-xl bg-slate-950 border border-white/20 px-3.5 py-2 text-sm text-white uppercase focus:outline-none focus:border-cyan-400" />
+          <input id="friendAliasInput" type="text" maxlength="16" placeholder="Nombre amigo (opcional)" class="sm:w-40 rounded-xl bg-slate-950 border border-white/20 px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          <button id="btnAddFriend" class="spark-btn px-4 py-2 bg-lime-400 text-slate-950 text-xs font-bold uppercase">+ Agregar</button>
+        </div>
+
+        <div id="friendsListContainer" class="flex flex-col gap-2"></div>
+      </div>
+    </div>
+
+    <!-- MODAL PARA CARGAR / ASIGNAR LAS IMÁGENES ADJUNTAS A LOS 3D -->
+    <div id="photosModal" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div class="w-full max-w-2xl rounded-3xl bg-slate-900 border border-white/20 p-5 sm:p-6 shadow-2xl flex flex-col gap-4 max-h-[88vh] overflow-y-auto custom-scroll">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <div>
+            <h2 class="font-display text-xl font-bold uppercase text-lime-300">RETRATOS Y TEXTURAS DE PERSONAJES</h2>
+            <p class="text-xs text-slate-300">Carga tus fotos para el HUD y la selección 3D. Los modelos 3D ya reproducen el estilo de ropa y detalles de cada foto.</p>
+          </div>
+          <button id="closePhotosModalBtn" class="spark-btn px-2.5 py-1 bg-slate-800 text-xs font-bold">✕</button>
+        </div>
+
+        <div class="rounded-2xl border-2 border-dashed border-lime-400/50 bg-slate-950/70 p-3.5 text-center">
+          <label class="spark-btn px-4 py-2 bg-lime-400 text-slate-950 text-xs font-bold uppercase inline-block">
+            📂 Cargar Múltiples Imágenes
+            <input id="multiPhotoInput" type="file" accept="image/*" multiple class="hidden" />
+          </label>
+          <p id="photoLoadSummary" class="text-xs text-slate-300 mt-2">0 / 8 imágenes cargadas</p>
+        </div>
+
+        <div id="photoSlotsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    </div>
+
+    <!-- MODAL DE PAUSA / RESULTADO DE COMBATE -->
+    <div id="battleEndModal" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-white/20 p-6 shadow-2xl flex flex-col items-center text-center gap-4">
+        <span id="endBadge" class="px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 font-display text-xs font-bold uppercase text-amber-300">COMBATE FINALIZADO</span>
+        <h2 id="endTitle" class="font-display text-2xl sm:text-3xl font-bold italic uppercase text-white">VICTORIA</h2>
+        <p id="endDesc" class="text-xs sm:text-sm text-slate-300"></p>
+        <div id="endRewardsBox" class="w-full rounded-2xl bg-slate-950/85 border border-white/10 p-3 text-xs font-display font-bold text-amber-300"></div>
+
+        <div class="w-full flex flex-col gap-2">
+          <button id="btnEndContinue" class="spark-btn w-full py-3 bg-gradient-to-r from-lime-400 to-emerald-600 text-slate-950 font-bold text-sm uppercase">Continuar</button>
+          <button id="btnEndRetry" class="spark-btn w-full py-3 bg-gradient-to-r from-amber-400 to-orange-600 text-slate-950 font-bold text-sm uppercase">Repetir Batalla</button>
+          <button id="btnEndMenu" class="spark-btn w-full py-3 bg-slate-800 text-white font-bold text-sm uppercase">Volver al Menú</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * PATIO DE LAS FOTOS: SPARKING! ZERO v3 (3D REALISTA + DAÑO PROGRESIVO)
+     * - Materiales PBR (MeshStandardMaterial con roughness/metalness, luces
+     *   hemisféricas + direccionales con sombras suaves y ACESFilmicToneMapping).
+     * - Ropa y detalles fieles a las imágenes adjuntas:
+     *   * Lolo Ultra Instinto / Legendario: camiseta azul marina rayada con líneas
+     *     blancas, escudo y short azul marino con franjas y detalle celeste/dorado.
+     *   * Feli Ultra Ego / Legendario: musculosa/remera negra con franjas diagonales
+     *     verdes/blancas ("CONFE" y escudo verde) y short estampado celeste/azul.
+     *   * Dante Bestia / Legendario: remera negra rasgada y short negro deportivo,
+     *     cabello plateado/blanco en Bestia o verde esmeralda en Legendario, ojos rojos.
+     *   * Juanfra SSJ2 / Legendario: buzo/remera negra con capucha y cordón,
+     *     pulsera en muñeca izquierda y short negro deportivo.
+     * - Daño y desgaste progresivo: moretones/rasguños en piel, grietas de energía,
+     *   roturas y desprendimiento de prendas conforme baja la vida.
+     * =========================================================================
+     */
+
+    const STORAGE_KEY = 'patio_sparking_zero_v3_account';
+
+    // -------------------------------------------------------------------------
+    // 1. PERSONAJES, ESCENARIOS Y TEXTURAS PROCEDURALES
+    // -------------------------------------------------------------------------
+    const CHARACTERS = [
+      {
+        id: 'lolo_ui',
+        name: 'Lolo Ultra Instinto',
+        short: 'LOLO UI',
+        customKey: 'LOLO',
+        price: 0,
+        starter: true,
+        hpBars: 3,
+        hpPerBar: 1000,
+        atk: 1.15,
+        spd: 15.8,
+        outfitStyle: 'lolo_japan',
+        skinColor: 0xf4c7a1,
+        hairColor: 0xe2e8f0,
+        eyeColor: 0x38bdf8,
+        auraColor: 0x7dd3fc,
+        ultName: 'Destello Autónomo Supremo',
+        legendHair: 0x84cc16,
+        legendEye: 0xfacc15,
+        legendAura: 0xa3e635,
+        legendUlt: 'Furia Legendaria de Lolo',
+        basePhotoKey: 'lolo_ui',
+        legendPhotoKey: 'lolo_legend',
+        storyTitle: 'El Despertar en el Patio',
+        storyText: 'Lolo siente una presión cósmica sobre el patio y despierta su Fase Legendaria.'
+      },
+      {
+        id: 'feli_ue',
+        name: 'Feli Ultra Ego',
+        short: 'FELI UE',
+        customKey: 'FELI',
+        price: 23500,
+        starter: false,
+        hpBars: 3,
+        hpPerBar: 1080,
+        atk: 1.24,
+        spd: 14.2,
+        outfitStyle: 'feli_confe',
+        skinColor: 0xf3c69f,
+        hairColor: 0x9333ea,
+        eyeColor: 0xf43f5e,
+        auraColor: 0xc084fc,
+        ultName: 'Explosión Egoísta Total',
+        legendHair: 0x84cc16,
+        legendEye: 0xfacc15,
+        legendAura: 0xa3e635,
+        legendUlt: 'Cataclismo Legendario de Feli',
+        basePhotoKey: 'feli_ue',
+        legendPhotoKey: 'feli_legend',
+        storyTitle: 'Orgullo en las Baldosas',
+        storyText: 'Feli canaliza el impacto recibido hasta alcanzar su resplandor Legendario.'
+      },
+      {
+        id: 'dante_beast',
+        name: 'Dante Bestia',
+        short: 'DANTE BESTIA',
+        customKey: 'DANTE',
+        price: 25000,
+        starter: false,
+        hpBars: 3,
+        hpPerBar: 1060,
+        atk: 1.26,
+        spd: 14.6,
+        outfitStyle: 'dante_beast',
+        skinColor: 0xf4c7a1,
+        hairColor: 0xf8fafc,
+        eyeColor: 0xef4444,
+        auraColor: 0xe879f9,
+        ultName: 'Impacto Bestia Desatado',
+        legendHair: 0x84cc16,
+        legendEye: 0xef4444,
+        legendAura: 0xa3e635,
+        legendUlt: 'Rugido Legendario de Dante',
+        basePhotoKey: 'dante_beast',
+        legendPhotoKey: 'dante_legend',
+        storyTitle: 'Rayos Violetas y Bestia',
+        storyText: 'Dante libera su furia bestial y su forma Legendaria en plena arena.'
+      },
+      {
+        id: 'juanfra_ssj2',
+        name: 'Juanfra SSJ2',
+        short: 'JUANFRA SSJ2',
+        customKey: 'JUANFRA',
+        price: 22000,
+        starter: false,
+        hpBars: 3,
+        hpPerBar: 1020,
+        atk: 1.2,
+        spd: 14.9,
+        outfitStyle: 'juanfra_hoodie',
+        skinColor: 0xf5cba7,
+        hairColor: 0xfacc15,
+        eyeColor: 0x38bdf8,
+        auraColor: 0x38bdf8,
+        ultName: 'Relámpago Dorado Final',
+        legendHair: 0x84cc16,
+        legendEye: 0xfacc15,
+        legendAura: 0xa3e635,
+        legendUlt: 'Trueno Legendario de Juanfra',
+        basePhotoKey: 'juanfra_ssj2',
+        legendPhotoKey: 'juanfra_legend',
+        storyTitle: 'Chispas de Segundo Nivel',
+        storyText: 'Juanfra desata descargas eléctricas antes de activar su Fase Legendaria.'
+      },
+      {
+        id: 'krilin_z',
+        name: 'Krilin Guerrero Z',
+        short: 'KRILIN',
+        customKey: null,
+        price: 20500,
+        starter: false,
+        hpBars: 3,
+        hpPerBar: 960,
+        atk: 1.14,
+        spd: 15.6,
+        outfitStyle: 'standard',
+        outfitPrimary: 0xf97316,
+        outfitSecondary: 0x1e3a8a,
+        skinColor: 0xf5cba7,
+        hairColor: 0xf5cba7,
+        eyeColor: 0x0f172a,
+        auraColor: 0xfbbf24,
+        ultName: 'Disco Destructor Kienzan',
+        storyTitle: 'Coraje del Más Fuerte de la Tierra',
+        storyText: 'Krilin demuestra agilidad y técnica pura frente a amenazas cósmicas.'
+      },
+      {
+        id: 'picoro_orange',
+        name: 'Picoro Naranja',
+        short: 'PICORO ORANGE',
+        customKey: null,
+        price: 26500,
+        starter: false,
+        hpBars: 4,
+        hpPerBar: 1020,
+        atk: 1.29,
+        spd: 14.4,
+        outfitStyle: 'standard',
+        outfitPrimary: 0xea580c,
+        outfitSecondary: 0x312e81,
+        skinColor: 0x4ade80,
+        hairColor: 0x4ade80,
+        eyeColor: 0xef4444,
+        auraColor: 0xf97316,
+        ultName: 'Makankosappo Resplandeciente',
+        storyTitle: 'Despertar Namekiano',
+        storyText: 'Picoro libera su forma naranja con potencia devastadora.'
+      },
+      {
+        id: 'goku_black_rose',
+        name: 'Goku Black Rosé',
+        short: 'BLACK ROSÉ',
+        customKey: null,
+        price: 31500,
+        starter: false,
+        hpBars: 3,
+        hpPerBar: 1090,
+        atk: 1.34,
+        spd: 15.9,
+        outfitStyle: 'standard',
+        outfitPrimary: 0x1e293b,
+        outfitSecondary: 0x9f1239,
+        skinColor: 0xe2e8f0,
+        hairColor: 0xf472b6,
+        eyeColor: 0x94a3b8,
+        auraColor: 0xf472b6,
+        ultName: 'Guadaña Divina Rosé',
+        storyTitle: 'Justicia Divina en el Patio',
+        storyText: 'El aura rosada de Goku Black corta el espacio con elegancia letal.'
+      },
+      {
+        id: 'granola_sniper',
+        name: 'Granola Cerealiano',
+        short: 'GRANOLA',
+        customKey: null,
+        price: 35000,
+        starter: false,
+        hpBars: 3,
+        hpPerBar: 1070,
+        atk: 1.37,
+        spd: 16.3,
+        outfitStyle: 'standard',
+        outfitPrimary: 0x1d4ed8,
+        outfitSecondary: 0xfacc15,
+        skinColor: 0xf3c69f,
+        hairColor: 0x1e293b,
+        eyeColor: 0xef4444,
+        auraColor: 0x38bdf8,
+        ultName: 'Disparo Vital Preciso',
+        storyTitle: 'El Último Cerealiano',
+        storyText: 'Con su ojo derecho de precisión absoluta, Granola apunta a cada punto vital.'
+      },
+      {
+        id: 'gas_heeter',
+        name: 'Gas Poder Desatado',
+        short: 'GAS',
+        customKey: null,
+        price: 38000,
+        starter: false,
+        hpBars: 4,
+        hpPerBar: 1060,
+        atk: 1.39,
+        spd: 15.7,
+        outfitStyle: 'standard',
+        outfitPrimary: 0x334155,
+        outfitSecondary: 0x0f172a,
+        skinColor: 0x93c5fd,
+        hairColor: 0x0f172a,
+        eyeColor: 0xf43f5e,
+        auraColor: 0x60a5fa,
+        ultName: 'Armas de Energía Heeter',
+        storyTitle: 'Ambición en las Estrellas',
+        storyText: 'Gas materializa energía pura en combates de ritmo explosivo.'
+      },
+      {
+        id: 'moro_73',
+        name: 'Moro Devorador',
+        short: 'MORO',
+        customKey: null,
+        price: 40500,
+        starter: false,
+        hpBars: 4,
+        hpPerBar: 1120,
+        atk: 1.41,
+        spd: 14.5,
+        outfitStyle: 'standard',
+        outfitPrimary: 0x1e293b,
+        outfitSecondary: 0xca8a04,
+        skinColor: 0x94a3b8,
+        hairColor: 0xe2e8f0,
+        eyeColor: 0xef4444,
+        auraColor: 0xfacc15,
+        ultName: 'Juicio Ancestral de Moro',
+        storyTitle: 'Magia y Energía Planetaria',
+        storyText: 'El antiguo hechicero absorbe el entorno para desencadenar golpes colosales.'
+      },
+      {
+        id: 'broly_legend',
+        name: 'Broly Legendario',
+        short: 'BROLY LSSJ',
+        customKey: null,
+        price: 34000,
+        starter: false,
+        hpBars: 4,
+        hpPerBar: 1050,
+        atk: 1.38,
+        spd: 13.8,
+        outfitStyle: 'standard',
+        outfitPrimary: 0x3f6212,
+        outfitSecondary: 0x1a2e05,
+        skinColor: 0xf3c69f,
+        hairColor: 0x84cc16,
+        eyeColor: 0xfacc15,
+        auraColor: 0xa3e635,
+        ultName: 'Explosión Planetaria Omega',
+        storyTitle: 'Ira Incontenible',
+        storyText: 'Un poder colosal que sacude el escenario.'
+      },
+      {
+        id: 'gogeta_super',
+        name: 'Gogeta Super',
+        short: 'GOGETA',
+        customKey: null,
+        price: 42000,
+        starter: false,
+        hpBars: 4,
+        hpPerBar: 1080,
+        atk: 1.4,
+        spd: 16.0,
+        outfitStyle: 'standard',
+        outfitPrimary: 0x111827,
+        outfitSecondary: 0xf59e0b,
+        skinColor: 0xf5cba7,
+        hairColor: 0xfacc15,
+        eyeColor: 0x22d3ee,
+        auraColor: 0xfbbf24,
+        ultName: 'Polvo Estelar Definitivo',
+        storyTitle: 'Fusión de Dos Leyendas',
+        storyText: 'Velocidad y técnica en su máxima expresión.'
+      },
+      {
+        id: 'jiren_fp',
+        name: 'Jiren Máximo Poder',
+        short: 'JIREN FP',
+        customKey: null,
+        price: 49500,
+        starter: false,
+        hpBars: 4,
+        hpPerBar: 1150,
+        atk: 1.44,
+        spd: 15.5,
+        outfitStyle: 'standard',
+        outfitPrimary: 0x991b1b,
+        outfitSecondary: 0x1e293b,
+        skinColor: 0x9ca3af,
+        hairColor: 0x1e293b,
+        eyeColor: 0xef4444,
+        auraColor: 0xef4444,
+        ultName: 'Impacto Térmico Supremo',
+        storyTitle: 'Fuerza Absoluta del Universo 11',
+        storyText: 'Jiren impone una presión abrumadora con cada golpe directo.'
+      },
+      {
+        id: 'beerus_god',
+        name: 'Bills Dios Destructor',
+        short: 'BILLS',
+        customKey: null,
+        price: 58000,
+        starter: false,
+        hpBars: 4,
+        hpPerBar: 1200,
+        atk: 1.48,
+        spd: 16.4,
+        outfitStyle: 'standard',
+        outfitPrimary: 0x1e1b4b,
+        outfitSecondary: 0xd97706,
+        skinColor: 0x9333ea,
+        hairColor: 0x6d28d9,
+        eyeColor: 0xfacc15,
+        auraColor: 0xc084fc,
+        ultName: 'Juicio de la Destrucción',
+        storyTitle: 'Siesta y Destrucción',
+        storyText: 'El Dios de la Destrucción pone a prueba a los guerreros del patio.'
+      },
+      {
+        id: 'whis_angel',
+        name: 'Whis Ángel Guía',
+        short: 'WHIS',
+        customKey: null,
+        price: 68000,
+        starter: false,
+        hpBars: 4,
+        hpPerBar: 1240,
+        atk: 1.52,
+        spd: 17.0,
+        outfitStyle: 'standard',
+        outfitPrimary: 0x0284c7,
+        outfitSecondary: 0xf8fafc,
+        skinColor: 0x93c5fd,
+        hairColor: 0xe2e8f0,
+        eyeColor: 0x38bdf8,
+        auraColor: 0xbae6fd,
+        ultName: 'Onda Temporal Angélica',
+        storyTitle: 'Maestría en el Movimiento',
+        storyText: 'Whis se desplaza con fluidez absoluta sobre la arena.'
+      }
+    ];
+
+    const PHOTO_SLOTS = [
+      { key: 'lolo_ui', label: 'Lolo Ultra Instinto', hint: 'Lolo ultra instinto.jpeg' },
+      { key: 'lolo_legend', label: 'Lolo Legendario', hint: 'Lolo legendario.jpeg' },
+      { key: 'feli_ue', label: 'Feli Ultra Ego', hint: 'Feli ultra ego.jpeg' },
+      { key: 'feli_legend', label: 'Feli Legendario', hint: 'Feli legendario.jpeg' },
+      { key: 'dante_beast', label: 'Dante Bestia', hint: 'Dante bestia.jpeg' },
+      { key: 'dante_legend', label: 'Dante Legendario', hint: 'Dante legendario.jpeg' },
+      { key: 'juanfra_ssj2', label: 'Juanfra SSJ2', hint: 'Juanfra SSJ2.jpeg' },
+      { key: 'juanfra_legend', label: 'Juanfra Legendario', hint: 'Juanfra Legendario.jpeg' }
+    ];
+
+    const STAGES = [
+      { id: 'patio', name: 'El Patio de Entrenamiento', badge: 'CÉSPED · MURO · ÁRBOLES · GRIETAS' },
+      { id: 'time_chamber', name: 'La Habitación del Tiempo', badge: 'EXPANSIÓN BLANCA · BALDOSAS' },
+      { id: 'top_arena', name: 'Arena del Torneo del Poder', badge: 'PLATAFORMA FLOTANTE · CÓSMICA' },
+      { id: 'namek_flame', name: 'Planeta Namek en Llamas', badge: 'VOLCÁN · LAVA · BRASAS' }
+    ];
+
+    function makeFabricNoiseTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = '#808080';
+      g.fillRect(0, 0, 64, 64);
+      for (let i = 0; i < 420; i++) {
+        const v = 105 + Math.floor(Math.random() * 55);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(Math.floor(Math.random() * 64), Math.floor(Math.random() * 64), 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    function makeLoloJerseyTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#172c56';
+      g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#f8fafc';
+      for (let y = 14; y < 120; y += 22) {
+        g.fillRect(0, y, 128, 4);
+      }
+      g.fillStyle = '#ef4444';
+      g.beginPath();
+      g.arc(88, 36, 9, 0, Math.PI * 2);
+      g.fill();
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeFeliConfeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#111827';
+      g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#22c55e';
+      g.fillRect(0, 44, 128, 12);
+      g.fillStyle = '#f8fafc';
+      g.fillRect(0, 56, 128, 6);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeFeliShortsTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#1d4ed8';
+      g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#38bdf8';
+      for (let x = 8; x < 128; x += 24) {
+        for (let y = 8; y < 128; y += 24) {
+          g.fillRect(x, y, 10, 10);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const TEX_FABRIC_NOISE = makeFabricNoiseTexture();
+    const TEX_LOLO_JERSEY = makeLoloJerseyTexture();
+    const TEX_FELI_CONFE = makeFeliConfeTexture();
+    const TEX_FELI_SHORTS = makeFeliShortsTexture();
+
+    // -------------------------------------------------------------------------
+    // 2. CUENTA, ZENI, NIVELES Y AMIGOS
+    // -------------------------------------------------------------------------
+    function generateFriendCode() {
+      const p1 = String(Math.floor(1000 + Math.random() * 9000));
+      const p2 = String(Math.floor(1000 + Math.random() * 9000));
+      return `SPK-${p1}-${p2}`;
+    }
+
+    function createFreshAccount(nickname = 'Guerrero Lolo', tag = 'Patio Zero') {
+      return {
+        nickname: nickname.trim() || 'Guerrero Lolo',
+        tag: tag.trim() || 'Patio Zero',
+        friendCode: generateFriendCode(),
+        zeni: 0,
+        level: 0,
+        xp: 0,
+        unlockedIds: ['lolo_ui'],
+        friends: [
+          { code: 'SPK-2026-FELI', name: 'Feli_UE', level: 12 },
+          { code: 'SPK-2026-DNTE', name: 'Dante_Beast', level: 15 }
+        ]
+      };
+    }
+
+    let account = loadAccount();
+    const customPhotoUrls = {};
+
+    function loadAccount() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const fresh = createFreshAccount();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+          return fresh;
+        }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.unlockedIds) || !parsed.unlockedIds.includes('lolo_ui')) {
+          parsed.unlockedIds = ['lolo_ui', ...(parsed.unlockedIds || [])];
+        }
+        if (!parsed.friendCode) parsed.friendCode = generateFriendCode();
+        if (!Array.isArray(parsed.friends)) parsed.friends = [];
+        return parsed;
+      } catch (_) {
+        return createFreshAccount();
+      }
+    }
+
+    function saveAccount() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(account));
+      } catch (_) {}
+      refreshAccountHeader();
+    }
+
+    function xpNeededForNextLevel(lvl) {
+      return 100 + lvl * 45;
+    }
+
+    function awardZeniAndXp(zeniAmount, xpAmount) {
+      account.zeni = Math.max(0, Math.round(account.zeni + zeniAmount));
+      account.xp += Math.max(0, Math.round(xpAmount));
+      let leveledUp = 0;
+      while (account.xp >= xpNeededForNextLevel(account.level)) {
+        account.xp -= xpNeededForNextLevel(account.level);
+        account.level += 1;
+        leveledUp += 1;
+      }
+      saveAccount();
+      return leveledUp;
+    }
+
+    function refreshAccountHeader() {
+      document.getElementById('acctNickLabel').textContent = account.nickname;
+      document.getElementById('acctLevelBadge').textContent = `NV. ${account.level}`;
+      document.getElementById('acctCodeLabel').textContent = account.friendCode;
+      document.getElementById('acctXpLabel').textContent = `XP: ${account.xp}/${xpNeededForNextLevel(account.level)}`;
+      document.getElementById('acctZeniLabel').textContent = account.zeni.toLocaleString('es-AR');
+      document.getElementById('shopZeniBalance').textContent = account.zeni.toLocaleString('es-AR');
+      document.getElementById('acctAvatarBadge').textContent = (account.nickname.slice(0, 2) || 'SP').toUpperCase();
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. MOTOR DE SONIDO WEB AUDIO
+    // -------------------------------------------------------------------------
+    class AudioFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.chargeNode = null;
+        this.chargeGain = null;
+      }
+
+      unlock() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) this.stopCharge();
+        else this.unlock();
+        return this.muted;
+      }
+
+      tone(freqStart, freqEnd, dur, type = 'triangle', vol = 0.16) {
+        const ctx = this.unlock();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), now + dur);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (_) {}
+      }
+
+      punch(combo = 1) {
+        this.tone(190 + Math.min(combo * 22, 130), 42, 0.11, 'triangle', 0.2);
+      }
+
+      special() {
+        this.tone(680, 140, 0.24, 'sawtooth', 0.17);
+      }
+
+      ultimate() {
+        this.tone(220, 34, 0.85, 'sawtooth', 0.26);
+        this.tone(110, 26, 0.9, 'square', 0.14);
+      }
+
+      vanish() {
+        this.tone(320, 1350, 0.08, 'sine', 0.16);
+        setTimeout(() => this.tone(900, 240, 0.11, 'sine', 0.12), 65);
+      }
+
+      counter() {
+        this.tone(1180, 520, 0.18, 'square', 0.18);
+      }
+
+      transform(isLegend = false) {
+        this.tone(130, isLegend ? 1050 : 780, 0.55, 'sawtooth', 0.22);
+        this.tone(90, 32, 0.65, 'sine', 0.28);
+      }
+
+      startCharge() {
+        const ctx = this.unlock();
+        if (!ctx || this.chargeNode) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(125, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.08, now + 0.08);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          this.chargeNode = osc;
+          this.chargeGain = gain;
+        } catch (_) {}
+      }
+
+      stopCharge() {
+        if (!this.chargeNode || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          this.chargeGain.gain.setValueAtTime(Math.max(0.001, this.chargeGain.gain.value), now);
+          this.chargeGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+          const osc = this.chargeNode;
+          setTimeout(() => {
+            try { osc.stop(); osc.disconnect(); } catch (_) {}
+          }, 70);
+        } catch (_) {}
+        this.chargeNode = null;
+        this.chargeGain = null;
+      }
+    }
+
+    const sfx = new AudioFX();
+
+    // -------------------------------------------------------------------------
+    // 4. ESCENA 3D THREE.JS Y CONSTRUCTOR DE ESCENARIOS (buildStage3D)
+    // -------------------------------------------------------------------------
+    const threeCanvas = document.getElementById('threeCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.2, 420);
+
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.65);
+    scene.add(hemiLight);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
+    dirLight.position.set(18, 34, 22);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    scene.add(dirLight);
+
+    const stageGroup = new THREE.Group();
+    scene.add(stageGroup);
+
+    const effectsGroup = new THREE.Group();
+    scene.add(effectsGroup);
+
+    function buildStage3D(stageId) {
+      while (stageGroup.children.length > 0) {
+        stageGroup.remove(stageGroup.children[0]);
+      }
+
+      if (stageId === 'patio') {
+        scene.background = new THREE.Color(0x60a5fa);
+        scene.fog = new THREE.FogExp2(0x93c5fd, 0.006);
+        hemiLight.color.setHex(0xdbeafe);
+        hemiLight.groundColor.setHex(0x14532d);
+        hemiLight.intensity = 0.7;
+        ambientLight.color.setHex(0xffffff);
+        ambientLight.intensity = 0.55;
+        dirLight.color.setHex(0xfffbeb);
+        dirLight.intensity = 1.45;
+
+        const grass = new THREE.Mesh(
+          new THREE.PlaneGeometry(140, 140),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85, metalness: 0.04 })
+        );
+        grass.rotation.x = -Math.PI / 2;
+        grass.receiveShadow = true;
+        stageGroup.add(grass);
+
+        const tiles = new THREE.Mesh(
+          new THREE.BoxGeometry(26, 0.16, 26),
+          new THREE.MeshStandardMaterial({ color: 0xe7dcc8, roughness: 0.68, metalness: 0.06 })
+        );
+        tiles.position.y = 0.08;
+        tiles.receiveShadow = true;
+        stageGroup.add(tiles);
+
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xd6c7ad, roughness: 0.78, metalness: 0.05 });
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(66, 4.5, 1.2), wallMat);
+        backWall.position.set(0, 2.25, -28);
+        backWall.castShadow = true;
+        backWall.receiveShadow = true;
+        stageGroup.add(backWall);
+
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.85 });
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.72 });
+        [[-22, -23], [-10, -25], [10, -25], [22, -23], [-26, -6], [26, -6]].forEach(([tx, tz]) => {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 3.8, 8), trunkMat);
+          trunk.position.set(tx, 1.9, tz);
+          trunk.castShadow = true;
+          const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.7, 1), leafMat);
+          crown.position.set(tx, 4.6, tz);
+          crown.castShadow = true;
+          stageGroup.add(trunk, crown);
+        });
+
+        const crackMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+        [[-4, 0.17, 2], [5, 0.17, -3], [0, 0.17, 5]].forEach(([cx, cy, cz], i) => {
+          const crack = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 0.25), crackMat);
+          crack.position.set(cx, cy, cz);
+          crack.rotation.y = i * 0.85;
+          stageGroup.add(crack);
+        });
+      } else if (stageId === 'time_chamber') {
+        scene.background = new THREE.Color(0xf1f5f9);
+        scene.fog = new THREE.FogExp2(0xe2e8f0, 0.005);
+        hemiLight.color.setHex(0xffffff);
+        hemiLight.groundColor.setHex(0xcbd5e1);
+        hemiLight.intensity = 0.8;
+        ambientLight.color.setHex(0xffffff);
+        ambientLight.intensity = 0.7;
+        dirLight.color.setHex(0xffffff);
+        dirLight.intensity = 1.15;
+
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(160, 160),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.08 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        stageGroup.add(floor);
+
+        const grid = new THREE.GridHelper(120, 24, 0x94a3b8, 0xcbd5e1);
+        grid.position.y = 0.02;
+        stageGroup.add(grid);
+
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.48, metalness: 0.12 });
+        [[-18, -22], [18, -22], [-24, 8], [24, 8]].forEach(([px, pz]) => {
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 18, 12), pillarMat);
+          p.position.set(px, 9, pz);
+          stageGroup.add(p);
+        });
+      } else if (stageId === 'top_arena') {
+        scene.background = new THREE.Color(0x090d1e);
+        scene.fog = new THREE.FogExp2(0x111836, 0.0055);
+        hemiLight.color.setHex(0x93c5fd);
+        hemiLight.groundColor.setHex(0x0f172a);
+        hemiLight.intensity = 0.65;
+        ambientLight.color.setHex(0xc7d2fe);
+        ambientLight.intensity = 0.6;
+        dirLight.color.setHex(0x93c5fd);
+        dirLight.intensity = 1.4;
+
+        const arenaDeck = new THREE.Mesh(
+          new THREE.CylinderGeometry(34, 30, 2.2, 32),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.45 })
+        );
+        arenaDeck.position.y = -1.1;
+        arenaDeck.receiveShadow = true;
+        stageGroup.add(arenaDeck);
+
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(33.6, 0.22, 10, 64),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.04;
+        stageGroup.add(ring);
+
+        const colMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.38 });
+        [[-14, -14], [14, -14], [-14, 14], [14, 14]].forEach(([x, z]) => {
+          const col = new THREE.Mesh(new THREE.BoxGeometry(2.2, 7.5, 2.2), colMat);
+          col.position.set(x, 3.75, z);
+          col.castShadow = true;
+          stageGroup.add(col);
+        });
+      } else {
+        scene.background = new THREE.Color(0x450a0a);
+        scene.fog = new THREE.FogExp2(0x7c2d12, 0.0075);
+        hemiLight.color.setHex(0xfdba74);
+        hemiLight.groundColor.setHex(0x291510);
+        hemiLight.intensity = 0.65;
+        ambientLight.color.setHex(0xfdba74);
+        ambientLight.intensity = 0.55;
+        dirLight.color.setHex(0xf97316);
+        dirLight.intensity = 1.5;
+
+        const rockGround = new THREE.Mesh(
+          new THREE.PlaneGeometry(150, 150),
+          new THREE.MeshStandardMaterial({ color: 0x291510, roughness: 0.88, metalness: 0.05 })
+        );
+        rockGround.rotation.x = -Math.PI / 2;
+        rockGround.receiveShadow = true;
+        stageGroup.add(rockGround);
+
+        const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5500 });
+        [[-7, 0.04, 3], [8, 0.04, -5], [1, 0.04, -9], [-11, 0.04, -10]].forEach(([lx, ly, lz], i) => {
+          const lava = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.08, 1.3), lavaMat);
+          lava.position.set(lx, ly, lz);
+          lava.rotation.y = i * 0.7;
+          stageGroup.add(lava);
+        });
+
+        const cragMat = new THREE.MeshStandardMaterial({ color: 0x431407, roughness: 0.84 });
+        [[-24, -22], [22, -24], [-28, 6], [27, 8]].forEach(([rx, rz], i) => {
+          const crag = new THREE.Mesh(new THREE.ConeGeometry(5.5 + (i % 2) * 2, 11, 7), cragMat);
+          crag.position.set(rx, 5.2, rz);
+          stageGroup.add(crag);
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. CONFIGURACIÓN PBR Y REFERENCIAS DE CONTROLES
+    // -------------------------------------------------------------------------
+    (function enhancePbrMaterials() {
+      if (typeof TEX_FABRIC_NOISE !== 'undefined') {
+        TEX_FABRIC_NOISE.repeat.set(6, 6);
+      }
+    })();
+
+    // -------------------------------------------------------------------------
+    function createFighterRig3D(charData, isBoss = false) {
+      const root = new THREE.Group();
+      const bodyPivot = new THREE.Group();
+      root.add(bodyPivot);
+
+      const scaleFactor = isBoss ? 1.52 : 1.0;
+      bodyPivot.scale.setScalar(scaleFactor);
+
+      // Sombreado estilo anime/3D de alto contraste con volumen muscular orgánico
+      const skinMat = new THREE.MeshToonMaterial({
+        color: charData.skinColor,
+        bumpMap: TEX_FABRIC_NOISE,
+        bumpScale: 0.008
+      });
+
+      let torsoMat;
+      let shortsMat;
+      let trimMat = new THREE.MeshToonMaterial({ color: 0x0f172a });
+
+      if (charData.outfitStyle === 'lolo_japan') {
+        torsoMat = new THREE.MeshToonMaterial({
+          map: TEX_LOLO_JERSEY,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.015
+        });
+        shortsMat = new THREE.MeshToonMaterial({
+          color: 0x172c56,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.015
+        });
+        trimMat = new THREE.MeshToonMaterial({ color: 0x38bdf8 });
+      } else if (charData.outfitStyle === 'feli_confe') {
+        torsoMat = new THREE.MeshToonMaterial({
+          map: TEX_FELI_CONFE,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.018
+        });
+        shortsMat = new THREE.MeshToonMaterial({
+          map: TEX_FELI_SHORTS,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.015
+        });
+      } else if (charData.outfitStyle === 'dante_beast') {
+        torsoMat = new THREE.MeshToonMaterial({
+          color: 0x18181b,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.02
+        });
+        shortsMat = new THREE.MeshToonMaterial({
+          color: 0x111827,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.018
+        });
+      } else if (charData.outfitStyle === 'juanfra_hoodie') {
+        torsoMat = new THREE.MeshToonMaterial({
+          color: 0x1c1917,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.022
+        });
+        shortsMat = new THREE.MeshToonMaterial({
+          color: 0x18181b,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.018
+        });
+        trimMat = new THREE.MeshToonMaterial({ color: 0xe2e8f0 });
+      } else {
+        torsoMat = new THREE.MeshToonMaterial({
+          color: charData.outfitPrimary || 0x334155,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.015
+        });
+        shortsMat = new THREE.MeshToonMaterial({
+          color: charData.outfitSecondary || 0x1e293b,
+          bumpMap: TEX_FABRIC_NOISE,
+          bumpScale: 0.018
+        });
+      }
+
+      const hairMat = new THREE.MeshToonMaterial({
+        color: charData.hairColor,
+        emissive: charData.hairColor,
+        emissiveIntensity: 0.28
+      });
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: charData.eyeColor });
+      const browMat = new THREE.MeshToonMaterial({ color: 0x1e1b18 });
+      const auraMat = new THREE.MeshBasicMaterial({
+        color: charData.auraColor,
+        transparent: true,
+        opacity: 0.26,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      // Pelvis / cadera redondeada
+      const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.56, 18, 14), shortsMat);
+      pelvis.scale.set(1.08, 0.72, 0.85);
+      pelvis.position.y = 1.32;
+      pelvis.castShadow = true;
+      bodyPivot.add(pelvis);
+
+      // Torso humano redondeado (abdomen + pectorales/hombros)
+      const abdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.43, 0.72, 18), torsoMat);
+      abdomen.scale.set(1.12, 1, 0.82);
+      abdomen.position.y = 1.78;
+      abdomen.castShadow = true;
+      abdomen.receiveShadow = true;
+      bodyPivot.add(abdomen);
+
+      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.64, 20, 16), torsoMat);
+      chest.scale.set(1.18, 0.86, 0.82);
+      chest.position.y = 2.32;
+      chest.castShadow = true;
+      chest.receiveShadow = true;
+      bodyPivot.add(chest);
+
+      // Cuello humano articulado
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.34, 14), skinMat);
+      neck.position.y = 2.78;
+      neck.castShadow = true;
+      bodyPivot.add(neck);
+
+      // Detalles específicos de vestimenta por personaje
+      const detailMeshes = [];
+      if (charData.outfitStyle === 'juanfra_hoodie') {
+        const hood = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 14), torsoMat);
+        hood.scale.set(1.05, 0.85, 0.72);
+        hood.position.set(0, 2.68, -0.34);
+        hood.rotation.x = 0.25;
+        bodyPivot.add(hood);
+        detailMeshes.push(hood);
+
+        const cordL = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.46, 8), trimMat);
+        cordL.position.set(-0.15, 2.34, 0.44);
+        const cordR = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.46, 8), trimMat);
+        cordR.position.set(0.15, 2.34, 0.44);
+        bodyPivot.add(cordL, cordR);
+        detailMeshes.push(cordL, cordR);
+      } else if (charData.outfitStyle === 'lolo_japan') {
+        const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.06, 10, 24), trimMat);
+        stripe.rotation.x = Math.PI / 2;
+        stripe.position.y = 2.42;
+        bodyPivot.add(stripe);
+        detailMeshes.push(stripe);
+      }
+
+      // Cabeza redondeada con rasgos faciales (cejas, ojos, nariz)
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 3.22, 0.03);
+      bodyPivot.add(headGroup);
+
+      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.48, 22, 18), skinMat);
+      cranium.scale.set(0.95, 1.06, 1.02);
+      cranium.castShadow = true;
+      headGroup.add(cranium);
+
+      const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), skinMat);
+      jaw.scale.set(0.92, 0.72, 0.94);
+      jaw.position.set(0, -0.24, 0.08);
+      headGroup.add(jaw);
+
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 8), skinMat);
+      nose.rotation.x = Math.PI * 0.42;
+      nose.position.set(0, -0.04, 0.48);
+      headGroup.add(nose);
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), eyeMat);
+      eyeL.scale.set(1.25, 0.78, 0.55);
+      eyeL.position.set(-0.18, 0.03, 0.43);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), eyeMat);
+      eyeR.scale.set(1.25, 0.78, 0.55);
+      eyeR.position.set(0.18, 0.03, 0.43);
+
+      const browL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.08), browMat);
+      browL.position.set(-0.18, 0.12, 0.45);
+      browL.rotation.z = -0.18;
+      const browR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.08), browMat);
+      browR.position.set(0.18, 0.12, 0.45);
+      browR.rotation.z = 0.18;
+      headGroup.add(eyeL, eyeR, browL, browR);
+
+      // Cabellera estilizada con mechas redondeadas (crece en Fase Legendaria)
+      const spikesGroup = new THREE.Group();
+      spikesGroup.position.set(0, 0.36, -0.04);
+      headGroup.add(spikesGroup);
+
+      const spikeCoords = [
+        [0, 0.52, -0.08, 0.28, 1.04],
+        [-0.36, 0.38, 0.06, 0.24, 0.88],
+        [0.36, 0.38, 0.06, 0.24, 0.88],
+        [-0.22, 0.46, -0.28, 0.25, 0.92],
+        [0.22, 0.46, -0.28, 0.25, 0.92],
+        [-0.18, 0.12, 0.38, 0.16, 0.52],
+        [0.18, 0.12, 0.38, 0.16, 0.52]
+      ];
+      spikeCoords.forEach(([sx, sy, sz, rad, h]) => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 10), hairMat);
+        cone.position.set(sx, sy, sz);
+        cone.rotation.x = sz > 0 ? 0.35 : -0.34;
+        cone.rotation.z = -sx * 0.55;
+        cone.castShadow = true;
+        spikesGroup.add(cone);
+      });
+
+      // BRAZOS ARTICULADOS (Hombro -> Bíceps -> Codo -> Antebrazo -> Mano)
+      function buildArticulatedArm(sideSign) {
+        const shoulderPivot = new THREE.Group();
+        shoulderPivot.position.set(sideSign * 0.74, 2.42, 0);
+        bodyPivot.add(shoulderPivot);
+
+        const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), skinMat);
+        shoulderPivot.add(shoulderCap);
+
+        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.56, 12), skinMat);
+        upperArm.position.y = -0.28;
+        upperArm.castShadow = true;
+        shoulderPivot.add(upperArm);
+
+        const elbowPivot = new THREE.Group();
+        elbowPivot.position.set(0, -0.58, 0);
+        shoulderPivot.add(elbowPivot);
+
+        const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), skinMat);
+        elbowPivot.add(elbowJoint);
+
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.52, 12), skinMat);
+        forearm.position.y = -0.26;
+        forearm.castShadow = true;
+        elbowPivot.add(forearm);
+
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), skinMat);
+        hand.scale.set(1.0, 1.15, 0.85);
+        hand.position.y = -0.56;
+        elbowPivot.add(hand);
+
+        return { shoulderPivot, elbowPivot, forearm };
+      }
+
+      const armLeftRig = buildArticulatedArm(-1);
+      const armRightRig = buildArticulatedArm(1);
+
+      if (charData.outfitStyle === 'juanfra_hoodie') {
+        const wristband = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.15, 0.15, 0.12, 12),
+          new THREE.MeshToonMaterial({ color: 0x991b1b })
+        );
+        wristband.position.y = -0.42;
+        armRightRig.forearm.add(wristband);
+      }
+
+      // PIERNAS ARTICULADAS (Cadera -> Muslo -> Rodilla -> Pantorrilla -> Pie)
+      function buildArticulatedLeg(sideSign) {
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(sideSign * 0.31, 1.24, 0);
+        bodyPivot.add(hipPivot);
+
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2, 0.58, 14), shortsMat);
+        thigh.position.y = -0.28;
+        thigh.castShadow = true;
+        hipPivot.add(thigh);
+
+        const kneePivot = new THREE.Group();
+        kneePivot.position.set(0, -0.58, 0);
+        hipPivot.add(kneePivot);
+
+        const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), skinMat);
+        kneePivot.add(kneeJoint);
+
+        const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.14, 0.54, 14), skinMat);
+        calf.position.y = -0.27;
+        calf.castShadow = true;
+        kneePivot.add(calf);
+
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.46), trimMat);
+        foot.position.set(0, -0.56, 0.08);
+        foot.castShadow = true;
+        kneePivot.add(foot);
+
+        return { hipPivot, kneePivot };
+      }
+
+      const legLeftRig = buildArticulatedLeg(-1);
+      const legRightRig = buildArticulatedLeg(1);
+
+      // --- CAPAS DE DAÑO Y DESGASTE PROGRESIVO ---
+      const bruiseMat = new THREE.MeshBasicMaterial({
+        color: 0x6b1d32,
+        transparent: true,
+        opacity: 0.0
+      });
+      const tearMat = new THREE.MeshBasicMaterial({
+        color: 0x09090b,
+        transparent: true,
+        opacity: 0.0
+      });
+
+      const bruiseFace = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), bruiseMat);
+      bruiseFace.scale.set(1.3, 0.6, 0.4);
+      bruiseFace.position.set(0.24, -0.09, 0.43);
+      headGroup.add(bruiseFace);
+
+      const bruiseArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.22, 10), bruiseMat);
+      bruiseArmL.position.y = -0.26;
+      armLeftRig.shoulderPivot.add(bruiseArmL);
+
+      const tearChest1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.05), tearMat);
+      tearChest1.position.set(-0.22, 2.24, 0.48);
+      tearChest1.rotation.z = 0.34;
+      const tearChest2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.05), tearMat);
+      tearChest2.position.set(0.24, 1.88, 0.44);
+      tearChest2.rotation.z = -0.26;
+      const tearBelt = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.05), tearMat);
+      tearBelt.position.set(-0.18, 1.32, 0.46);
+      bodyPivot.add(tearChest1, tearChest2, tearBelt);
+
+      // Aura energética 3D
+      const auraMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.25, 3.8, 18, 1, true), auraMat);
+      auraMesh.position.y = 2.0;
+      auraMesh.visible = false;
+      bodyPivot.add(auraMesh);
+
+      scene.add(root);
+
+      return {
+        root,
+        bodyPivot,
+        leftArm: armLeftRig.shoulderPivot,
+        rightArm: armRightRig.shoulderPivot,
+        leftElbow: armLeftRig.elbowPivot,
+        rightElbow: armRightRig.elbowPivot,
+        leftLeg: legLeftRig.hipPivot,
+        rightLeg: legRightRig.hipPivot,
+        leftKnee: legLeftRig.kneePivot,
+        rightKnee: legRightRig.kneePivot,
+        spikesGroup,
+        hairMat,
+        eyeMat,
+        auraMat,
+        auraMesh,
+        bruiseMat,
+        tearMat,
+        detailMeshes,
+        scaleFactor
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. ESTADO DE COMBATE Y LÓGICA DEL LUCHADOR 3D
+    // -------------------------------------------------------------------------
+    const battleState = {
+      active: false,
+      paused: false,
+      mode: 'quick',
+      stageId: 'patio',
+      timer: 120,
+      timerAcc: 0,
+      hitStop: 0,
+      shake: 0,
+      camYaw: 0,
+      camPitch: 0.24,
+      camDist: 10.5,
+      cameraSideButtonDown: false,
+      lastMouseX: 0,
+      lastMouseY: 0,
+      keys: new Set(),
+      lastSpaceTap: 0,
+      tournamentRound: 1,
+      storyCharId: 'lolo_ui',
+      selectedFriend: null,
+      trainingInfiniteKi: true,
+      trainingDummyPassive: false,
+      p1Roster: ['lolo_ui'],
+      p1ActiveIndex: 0,
+      p2Roster: ['feli_ue'],
+      p2ActiveIndex: 0,
+      fighters: [],
+      projectiles: [],
+      beams: []
+    };
+
+    class Combatant3D {
+      constructor(charData, team, isAi, isBoss = false) {
+        this.data = charData;
+        this.team = team;
+        this.isAi = isAi;
+        this.isBoss = isBoss;
+
+        this.isLegendPhase = false;
+        this.isSparking = false;
+        this.sparkingTimer = 0;
+        this.isFlying = false;
+
+        const mult = isBoss ? 2.4 : 1.0;
+        this.maxHp = Math.round(charData.hpBars * charData.hpPerBar * mult);
+        this.hp = this.maxHp;
+        this.ki = 40;
+        this.sparkingGauge = 25;
+
+        this.pos = new THREE.Vector3(team === 1 ? -6.5 : 6.5, 0, (Math.random() - 0.5) * 2);
+        this.vel = new THREE.Vector3();
+        this.yaw = team === 1 ? Math.PI / 2 : -Math.PI / 2;
+
+        this.state = 'idle';
+        this.stateTimer = 0;
+        this.stateDuration = 0;
+        this.hitDone = false;
+        this.comboCount = 0;
+        this.comboDecay = 0;
+        this.comboStep = 0;
+        this.vanishCd = 0;
+        this.counterWindow = 0;
+        this.aiCd = 0;
+        this.aiMoveVec = new THREE.Vector2();
+
+        this.rig = createFighterRig3D(charData, isBoss);
+        this.syncRigTransform(0);
+      }
+
+      canActivateLegendPhase() {
+        return Boolean(this.data.customKey) && !this.isLegendPhase && (this.ki >= 45 || this.sparkingGauge >= 45);
+      }
+
+      activateLegendPhase() {
+        if (!this.canActivateLegendPhase() || this.state === 'ko') return false;
+        this.isLegendPhase = true;
+        this.ki = Math.max(0, this.ki - 30);
+        this.sparkingGauge = Math.max(0, this.sparkingGauge - 30);
+        const heal = Math.round(this.maxHp * 0.14);
+        this.hp = Math.min(this.maxHp, this.hp + heal);
+
+        this.rig.hairMat.color.setHex(this.data.legendHair);
+        this.rig.hairMat.emissive.setHex(this.data.legendHair);
+        this.rig.hairMat.emissiveIntensity = 0.45;
+        this.rig.eyeMat.color.setHex(this.data.legendEye);
+        this.rig.auraMat.color.setHex(this.data.legendAura);
+        this.rig.spikesGroup.scale.setScalar(1.38);
+
+        this.state = 'charging';
+        this.stateDuration = 0.65;
+        this.stateTimer = 0.65;
+
+        battleState.shake = Math.max(battleState.shake, 0.75);
+        triggerFlash('#bef264');
+        spawnShockwave3D(this.pos, this.data.legendAura, 5.5);
+        sfx.transform(true);
+        showBanner(`¡${this.data.customKey} FASE LEGENDARIA!`, 'PODER SAIYAJIN LEGENDARIO DESATADO', '#bef264');
+        return true;
+      }
+
+      activateSparking() {
+        if (this.isSparking || this.sparkingGauge < 70 || this.state === 'ko') return false;
+        this.isSparking = true;
+        this.sparkingTimer = 9.0;
+        this.sparkingGauge = 0;
+        this.ki = 100;
+        this.rig.auraMesh.visible = true;
+        this.rig.auraMat.opacity = 0.42;
+        battleState.shake = Math.max(battleState.shake, 0.55);
+        spawnShockwave3D(this.pos, 0xf97316, 4.2);
+        sfx.transform(false);
+        showBanner('¡MODO SPARKING!', 'REGENERACIÓN DE KI Y DAÑO POTENCIADOS', '#fb923c');
+        return true;
+      }
+
+      getAtkMultiplier() {
+        let m = this.data.atk;
+        if (this.isLegendPhase) m *= 1.32;
+        if (this.isSparking) m *= 1.2;
+        return m;
+      }
+
+      getMoveSpeed() {
+        let s = this.data.spd;
+        if (this.isLegendPhase) s *= 1.12;
+        if (this.isSparking) s *= 1.1;
+        return s;
+      }
+
+      canAct() {
+        return battleState.active && !battleState.paused && !['hurt', 'ko', 'ultimate'].includes(this.state);
+      }
+
+      toggleFlight() {
+        if (this.state === 'ko') return;
+        this.isFlying = !this.isFlying;
+        if (this.isFlying && this.pos.y < 1.2) {
+          this.vel.y = 7.5;
+        }
+        sfx.vanish();
+        showBanner(this.isFlying ? 'VUELO ACTIVADO' : 'DESCENSO ACTIVADO', this.data.short, '#7dd3fc');
+      }
+
+      performPunch() {
+        if (!this.canAct()) return;
+        this.comboStep = (this.comboStep % 4) + 1;
+        this.state = 'attack';
+        this.stateDuration = this.comboStep === 4 ? 0.34 : 0.22;
+        this.stateTimer = this.stateDuration;
+        this.hitDone = false;
+
+        const fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+        this.vel.x += fwd.x * (this.comboStep === 4 ? 12 : 6.5);
+        this.vel.z += fwd.z * (this.comboStep === 4 ? 12 : 6.5);
+        sfx.punch(this.comboStep);
+      }
+
+      performSpecial() {
+        if (!this.canAct()) return;
+        if (!this.isInfiniteKi() && this.ki < 22) {
+          this.startCharge();
+          return;
+        }
+        if (!this.isInfiniteKi()) this.ki = Math.max(0, this.ki - 22);
+
+        this.state = 'special';
+        this.stateDuration = 0.32;
+        this.stateTimer = this.stateDuration;
+        sfx.special();
+
+        const fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+        const origin = this.pos.clone().add(new THREE.Vector3(0, 2.0, 0)).addScaledVector(fwd, 1.6);
+        const colorHex = this.isLegendPhase ? this.data.legendAura : this.data.auraColor;
+
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.65, 14, 14),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        mesh.position.copy(origin);
+        effectsGroup.add(mesh);
+
+        battleState.projectiles.push({
+          owner: this,
+          mesh,
+          vel: fwd.multiplyScalar(34),
+          damage: Math.round(145 * this.getAtkMultiplier()),
+          life: 1.6,
+          color: colorHex
+        });
+      }
+
+      performUltimate() {
+        if (!this.canAct()) return;
+        if (!this.isInfiniteKi() && this.ki < 100) {
+          showBanner('KI INSUFICIENTE (100 KI)', 'MANTÉN [E] PARA CARGAR KI', '#f87171');
+          return;
+        }
+        if (!this.isInfiniteKi()) this.ki = 0;
+
+        this.state = 'ultimate';
+        this.stateDuration = 0.9;
+        this.stateTimer = this.stateDuration;
+        this.vel.set(0, 0, 0);
+
+        const ultName = this.isLegendPhase ? this.data.legendUlt : this.data.ultName;
+        const colorHex = this.isLegendPhase ? this.data.legendAura : this.data.auraColor;
+        const dmg = Math.round((this.isLegendPhase ? 560 : 430) * this.getAtkMultiplier());
+
+        battleState.hitStop = 0.08;
+        battleState.shake = Math.max(battleState.shake, 1.1);
+        triggerFlash('#ffffff');
+        sfx.ultimate();
+        showBanner(`💥 ${ultName.toUpperCase()} 💥`, `${this.data.name} DESATA SU ATAQUE DEFINITIVO`, '#fde047');
+
+        const fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+        const beamLen = 24;
+        const beamGeo = new THREE.CylinderGeometry(0.95, 0.95, beamLen, 16);
+        beamGeo.rotateX(Math.PI / 2);
+        const beamMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 });
+        const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+
+        const startPos = this.pos.clone().add(new THREE.Vector3(0, 2.1, 0)).addScaledVector(fwd, 1.5 + beamLen * 0.5);
+        beamMesh.position.copy(startPos);
+        beamMesh.lookAt(startPos.clone().add(fwd));
+        effectsGroup.add(beamMesh);
+
+        battleState.beams.push({
+          owner: this,
+          mesh: beamMesh,
+          fwd,
+          damage: dmg,
+          life: 0.72,
+          hitApplied: false
+        });
+      }
+
+      performZVanish(target) {
+        if (!target || this.vanishCd > 0 || this.state === 'ko') return false;
+        if (!this.isInfiniteKi() && this.ki < 20) return false;
+        if (!this.isInfiniteKi()) this.ki = Math.max(0, this.ki - 20);
+
+        this.vanishCd = 0.75;
+        const behindDir = new THREE.Vector3(Math.sin(target.yaw), 0, Math.cos(target.yaw)).negate();
+        const dest = target.pos.clone().addScaledVector(behindDir, 2.4);
+        dest.x = THREE.MathUtils.clamp(dest.x, -26, 26);
+        dest.z = THREE.MathUtils.clamp(dest.z, -24, 24);
+        dest.y = target.pos.y;
+
+        spawnShockwave3D(this.pos, this.data.auraColor, 2.2);
+        this.pos.copy(dest);
+        this.yaw = Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z);
+        spawnShockwave3D(this.pos, 0x38bdf8, 2.6);
+        sfx.vanish();
+        showBanner('Z-VANISH', 'TELETRANSPORTACIÓN A LA ESPALDA', '#38bdf8');
+        return true;
+      }
+
+      performSuperCounter(attacker) {
+        if (!this.canAct() || this.counterWindow <= 0) return false;
+        this.counterWindow = 0;
+        this.state = 'attack';
+        this.stateDuration = 0.3;
+        this.stateTimer = 0.3;
+        this.hitDone = false;
+        sfx.counter();
+        battleState.shake = Math.max(battleState.shake, 0.65);
+        spawnShockwave3D(this.pos, 0xfacc15, 3.4);
+        showBanner('¡SUPER COUNTER!', 'CONTRAATAQUE INSTANTÁNEO', '#facc15');
+        if (attacker && attacker.state !== 'ko') {
+          attacker.receiveHit(Math.round(130 * this.getAtkMultiplier()), this, true);
+        }
+        return true;
+      }
+
+      startCharge() {
+        if (!this.canAct()) return;
+        this.state = 'charging';
+        this.stateDuration = 0.16;
+        this.stateTimer = 0.16;
+        if (this.team === 1) sfx.startCharge();
+      }
+
+      isInfiniteKi() {
+        return battleState.mode === 'training' && battleState.trainingInfiniteKi && this.team === 1;
+      }
+
+      receiveHit(amount, attacker, isCounter = false) {
+        if (this.state === 'ko') return;
+        if (battleState.mode === 'training' && battleState.trainingDummyPassive && this.team === 2) {
+          return;
+        }
+
+        if (!isCounter && this.counterWindow > 0 && attacker && attacker.state !== 'ko') {
+          this.performSuperCounter(attacker);
+          return;
+        }
+
+        this.hp = Math.max(0, this.hp - amount);
+        this.ki = Math.min(100, this.ki + 8);
+        this.sparkingGauge = Math.min(100, this.sparkingGauge + 10);
+        this.counterWindow = 0.22;
+
+        if (attacker && attacker !== this) {
+          attacker.comboCount += 1;
+          attacker.comboDecay = 1.75;
+          attacker.ki = Math.min(100, attacker.ki + 6);
+          attacker.sparkingGauge = Math.min(100, attacker.sparkingGauge + 7);
+        }
+
+        if (this.hp <= 0) {
+          this.state = 'ko';
+          this.isFlying = false;
+          this.vel.y = 5.5;
+          checkBattleOutcome();
+        } else {
+          this.state = 'hurt';
+          this.stateDuration = 0.24;
+          this.stateTimer = 0.24;
+          if (attacker) {
+            const push = new THREE.Vector3().subVectors(this.pos, attacker.pos).setY(0).normalize();
+            this.vel.addScaledVector(push, 8.5);
+          }
+        }
+      }
+
+      update(dt, opponent) {
+        if (this.vanishCd > 0) this.vanishCd = Math.max(0, this.vanishCd - dt);
+        if (this.counterWindow > 0) this.counterWindow = Math.max(0, this.counterWindow - dt);
+
+        if (this.comboDecay > 0) {
+          this.comboDecay -= dt;
+          if (this.comboDecay <= 0) {
+            this.comboCount = 0;
+            this.comboStep = 0;
+          }
+        }
+
+        if (this.isSparking) {
+          this.sparkingTimer -= dt;
+          this.ki = Math.min(100, this.ki + dt * 16);
+          if (this.sparkingTimer <= 0) {
+            this.isSparking = false;
+            this.rig.auraMat.opacity = 0.24;
+          }
+        } else {
+          this.sparkingGauge = Math.min(100, this.sparkingGauge + dt * 4.5);
+        }
+
+        if (this.isInfiniteKi()) {
+          this.ki = 100;
+        }
+
+        if (this.team === 1 && !this.isAi && battleState.active && !battleState.paused && this.state !== 'ko') {
+          this.applyPlayerControls(dt, opponent);
+        } else if (this.isAi && battleState.active && !battleState.paused && this.state !== 'ko') {
+          if (!(battleState.mode === 'training' && battleState.trainingDummyPassive)) {
+            this.applyAiControls(dt, opponent);
+          }
+        }
+
+        if (opponent && this.state !== 'ko' && this.state !== 'ultimate') {
+          const dx = opponent.pos.x - this.pos.x;
+          const dz = opponent.pos.z - this.pos.z;
+          if (Math.hypot(dx, dz) > 0.2) {
+            this.yaw = Math.atan2(dx, dz);
+          }
+        }
+
+        if (this.stateTimer > 0) {
+          this.stateTimer -= dt;
+
+          if (this.state === 'charging') {
+            this.ki = Math.min(100, this.ki + dt * 38);
+            this.sparkingGauge = Math.min(100, this.sparkingGauge + dt * 20);
+          }
+
+          if (this.state === 'attack' && !this.hitDone && this.stateTimer <= this.stateDuration * 0.55) {
+            this.hitDone = true;
+            if (opponent && opponent.state !== 'ko') {
+              const dist = this.pos.distanceTo(opponent.pos);
+              const reach = this.isBoss ? 5.2 : 3.6;
+              if (dist <= reach) {
+                const isFinisher = this.comboStep === 4;
+                const dmg = Math.round((isFinisher ? 115 : 65) * this.getAtkMultiplier());
+                opponent.receiveHit(dmg, this, false);
+                battleState.shake = Math.max(battleState.shake, isFinisher ? 0.55 : 0.22);
+                battleState.hitStop = isFinisher ? 0.04 : 0.015;
+                sfx.punch(this.comboStep);
+              }
+            }
+          }
+
+          if (this.stateTimer <= 0 && this.state !== 'ko') {
+            if (this.state === 'charging' && this.team === 1) sfx.stopCharge();
+            this.state = 'idle';
+          }
+        }
+
+        if (this.isFlying && this.state !== 'ko') {
+          this.vel.y *= Math.pow(0.82, dt * 60);
+          this.pos.y = THREE.MathUtils.clamp(this.pos.y + this.vel.y * dt, 0.5, 11.5);
+        } else {
+          this.vel.y -= 24.5 * dt;
+          this.pos.y += this.vel.y * dt;
+          if (this.pos.y <= 0) {
+            this.pos.y = 0;
+            this.vel.y = 0;
+          }
+        }
+
+        this.pos.x += this.vel.x * dt;
+        this.pos.z += this.vel.z * dt;
+        this.vel.x *= Math.pow(0.84, dt * 60);
+        this.vel.z *= Math.pow(0.84, dt * 60);
+
+        const limit = battleState.stageId === 'top_arena' ? 27 : 25;
+        this.pos.x = THREE.MathUtils.clamp(this.pos.x, -limit, limit);
+        this.pos.z = THREE.MathUtils.clamp(this.pos.z, -limit, limit);
+
+        this.syncRigTransform(performance.now() * 0.001);
+      }
+
+      applyPlayerControls(dt, opponent) {
+        if (!this.canAct()) return;
+        const speed = this.getMoveSpeed();
+
+        const forward = new THREE.Vector3();
+        camera.getWorldDirection(forward);
+        forward.y = 0;
+        if (forward.lengthSq() < 0.0001) forward.set(0, 0, -1);
+        forward.normalize();
+
+        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+        const move = new THREE.Vector3();
+
+        if (battleState.keys.has('KeyW')) move.add(forward);
+        if (battleState.keys.has('KeyS')) move.sub(forward);
+        if (battleState.keys.has('KeyD')) move.add(right);
+        if (battleState.keys.has('KeyA')) move.sub(right);
+
+        if (move.lengthSq() > 0) {
+          move.normalize();
+          this.vel.x += move.x * speed * 6.5 * dt;
+          this.vel.z += move.z * speed * 6.5 * dt;
+        }
+
+        if (battleState.keys.has('Space')) {
+          if (this.isFlying) {
+            this.vel.y += 18 * dt;
+          } else if (this.pos.y <= 0.02) {
+            this.vel.y = 11.5;
+          }
+        }
+
+        if (battleState.keys.has('KeyE')) {
+          this.startCharge();
+        }
+
+        if (battleState.keys.has('KeyV')) {
+          this.performZVanish(opponent);
+        }
+
+        if (battleState.keys.has('KeyC')) {
+          this.counterWindow = Math.max(this.counterWindow, 0.25);
+          this.performSuperCounter(opponent);
+        }
+      }
+
+      applyAiControls(dt, opponent) {
+        if (!opponent || !this.canAct()) return;
+        this.aiCd -= dt;
+        const dist = this.pos.distanceTo(opponent.pos);
+
+        if (this.aiCd <= 0) {
+          this.aiCd = 0.28 + Math.random() * 0.22;
+
+          if (this.canActivateLegendPhase() && Math.random() < 0.45) {
+            this.activateLegendPhase();
+            return;
+          }
+          if (!this.isSparking && this.sparkingGauge >= 75 && Math.random() < 0.4) {
+            this.activateSparking();
+            return;
+          }
+          if (this.ki >= 100 && dist < 18 && Math.random() < 0.45) {
+            this.performUltimate();
+            return;
+          }
+          if (dist > 4.2) {
+            const toOpp = new THREE.Vector3().subVectors(opponent.pos, this.pos).setY(0).normalize();
+            this.aiMoveVec.set(toOpp.x, toOpp.z);
+            if (this.ki < 25 && Math.random() < 0.35) this.startCharge();
+            else if (dist > 8 && this.ki >= 22 && Math.random() < 0.45) this.performSpecial();
+          } else {
+            this.aiMoveVec.set(0, 0);
+            if (Math.random() < 0.78) this.performPunch();
+            else if (this.ki >= 20) this.performZVanish(opponent);
+          }
+        }
+
+        const spd = this.getMoveSpeed();
+        this.vel.x += this.aiMoveVec.x * spd * 5.2 * dt;
+        this.vel.z += this.aiMoveVec.y * spd * 5.2 * dt;
+      }
+
+      syncRigTransform(t) {
+        if (!this.rig || !this.rig.bodyPivot) return;
+        if (this.rig.root) {
+          this.rig.root.position.copy(this.pos);
+        }
+        this.rig.bodyPivot.rotation.y = this.yaw;
+
+        // Desgaste y daño progresivo según HP restante (0 = intacto, 1 = muy dañado)
+        const hpRatio = Math.max(0, Math.min(1, this.hp / Math.max(1, this.maxHp)));
+        const wearFactor = 1 - hpRatio;
+        if (this.rig.bruiseMat) {
+          this.rig.bruiseMat.opacity = wearFactor > 0.2 ? Math.min(0.85, (wearFactor - 0.2) * 1.15) : 0;
+        }
+        if (this.rig.tearMat) {
+          this.rig.tearMat.opacity = wearFactor > 0.35 ? Math.min(0.95, (wearFactor - 0.35) * 1.45) : 0;
+        }
+
+        if (this.state === 'ko') {
+          this.rig.bodyPivot.rotation.x = -Math.PI * 0.46;
+          this.rig.bodyPivot.position.y = 0.45;
+          if (this.rig.auraMesh) this.rig.auraMesh.visible = false;
+          return;
+        }
+
+        this.rig.bodyPivot.rotation.x = this.state === 'hurt' ? -0.25 : 0;
+        this.rig.bodyPivot.position.y = Math.sin(t * 6) * 0.05;
+
+        const moving = Math.hypot(this.vel.x, this.vel.z) > 1.2;
+        const swing = moving ? Math.sin(t * 14) * 0.65 : 0;
+        if (this.rig.leftLeg) this.rig.leftLeg.rotation.x = swing;
+        if (this.rig.rightLeg) this.rig.rightLeg.rotation.x = -swing;
+        if (this.rig.leftKnee) this.rig.leftKnee.rotation.x = moving ? Math.max(0, -Math.cos(t * 14) * 0.55) : -0.12;
+        if (this.rig.rightKnee) this.rig.rightKnee.rotation.x = moving ? Math.max(0, Math.cos(t * 14) * 0.55) : -0.12;
+
+        if (this.state === 'attack') {
+          if (this.rig.rightArm) this.rig.rightArm.rotation.x = -1.45;
+          if (this.rig.rightElbow) this.rig.rightElbow.rotation.x = -0.25;
+          if (this.rig.leftArm) this.rig.leftArm.rotation.x = 0.35;
+          if (this.rig.leftElbow) this.rig.leftElbow.rotation.x = -0.65;
+        } else if (this.state === 'charging' || this.state === 'ultimate') {
+          if (this.rig.leftArm) this.rig.leftArm.rotation.x = -2.15;
+          if (this.rig.rightArm) this.rig.rightArm.rotation.x = -2.15;
+          if (this.rig.leftElbow) this.rig.leftElbow.rotation.x = -0.35;
+          if (this.rig.rightElbow) this.rig.rightElbow.rotation.x = -0.35;
+        } else {
+          if (this.rig.leftArm) this.rig.leftArm.rotation.x = -swing * 0.55;
+          if (this.rig.rightArm) this.rig.rightArm.rotation.x = swing * 0.55;
+          if (this.rig.leftElbow) this.rig.leftElbow.rotation.x = -0.45;
+          if (this.rig.rightElbow) this.rig.rightElbow.rotation.x = -0.45;
+        }
+
+        const showAura = this.isLegendPhase || this.isSparking || this.state === 'charging' || this.state === 'ultimate';
+        if (this.rig.auraMesh) {
+          this.rig.auraMesh.visible = showAura;
+          if (showAura) {
+            this.rig.auraMesh.rotation.y = t * 9;
+            const pulse = 1 + Math.sin(t * 20) * 0.12;
+            this.rig.auraMesh.scale.set(pulse, 1, pulse);
+          }
+        }
+      }
+
+      dispose() {
+        if (this.rig && this.rig.root) {
+          scene.remove(this.rig.root);
+        }
+      }
+    }
+
+    function spawnShockwave3D(pos, colorHex, maxRadius = 4.0) {
+      const geo = new THREE.RingGeometry(0.3, 0.85, 24);
+      geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+      const ring = new THREE.Mesh(geo, mat);
+      ring.position.set(pos.x, Math.max(0.08, pos.y + 0.12), pos.z);
+      effectsGroup.add(ring);
+
+      let life = 0.35;
+      const tick = () => {
+        life -= 0.016;
+        const p = 1 - Math.max(0, life / 0.35);
+        ring.scale.setScalar(1 + p * maxRadius);
+        mat.opacity = (1 - p) * 0.85;
+        if (life > 0) requestAnimationFrame(tick);
+        else effectsGroup.remove(ring);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. MODOS DE JUEGO, RELEVOS 3v3, TORNEO, RAID, HISTORIA Y AMIGOS
+    // -------------------------------------------------------------------------
+    function getActiveFighter(team) {
+      if (team === 1) return battleState.fighters.find((f) => f.team === 1 && f.state !== 'ko') || null;
+      return battleState.fighters.find((f) => f.team === 2 && f.state !== 'ko') || null;
+    }
+
+    function swapTeamFighter3v3() {
+      if (battleState.mode !== 'team3v3' || !battleState.active || battleState.paused) return;
+      const aliveIndices = battleState.p1Roster
+        .map((_, idx) => idx)
+        .filter((idx) => idx !== battleState.p1ActiveIndex && battleState.fighters[idx] && battleState.fighters[idx].state !== 'ko');
+
+      if (aliveIndices.length === 0) return;
+
+      const current = battleState.fighters[battleState.p1ActiveIndex];
+      const nextIdx = aliveIndices[0];
+      const nextFighter = battleState.fighters[nextIdx];
+
+      if (current) current.rig.root.visible = false;
+      battleState.p1ActiveIndex = nextIdx;
+      nextFighter.pos.copy(current ? current.pos : new THREE.Vector3(-5, 0, 0));
+      nextFighter.rig.root.visible = true;
+      nextFighter.syncRigTransform(0);
+
+      spawnShockwave3D(nextFighter.pos, nextFighter.data.auraColor, 3.2);
+      sfx.vanish();
+      showBanner(`¡RELEVO 3v3: ${nextFighter.data.short}!`, 'CAMBIO EN TIEMPO REAL ACTIVADO', '#818cf8');
+      updateBattleHud();
+    }
+
+    function clearArenaEntities() {
+      battleState.fighters.forEach((f) => f.dispose());
+      battleState.fighters = [];
+      battleState.projectiles.forEach((p) => effectsGroup.remove(p.mesh));
+      battleState.projectiles = [];
+      battleState.beams.forEach((b) => effectsGroup.remove(b.mesh));
+      battleState.beams = [];
+    }
+
+    function startBattleSession() {
+      sfx.unlock();
+      clearArenaEntities();
+      buildStage3D(battleState.stageId);
+
+      const mode = battleState.mode;
+      const p1Ids = mode === 'team3v3'
+        ? battleState.p1Roster.slice(0, 3)
+        : [battleState.p1Roster[0] || 'lolo_ui'];
+
+      battleState.p1ActiveIndex = 0;
+
+      p1Ids.forEach((id, idx) => {
+        const charData = CHARACTERS.find((c) => c.id === id) || CHARACTERS[0];
+        const fighter = new Combatant3D(charData, 1, false, false);
+        fighter.rig.root.visible = idx === 0;
+        battleState.fighters.push(fighter);
+      });
+
+      if (mode === 'raid') {
+        const bossTemplate = CHARACTERS.find((c) => c.id === 'broly_legend') || CHARACTERS[6];
+        const boss = new Combatant3D(bossTemplate, 2, true, true);
+        boss.pos.set(8, 0, 0);
+        battleState.fighters.push(boss);
+        showBanner('🐉 RAID DE JEFES: BROLY LEGENDARIO', 'DERROTA AL JEFE PARA GANAR GRAN ZENI Y XP', '#f87171');
+      } else if (mode === 'story') {
+        const storyChar = CHARACTERS.find((c) => c.id === battleState.storyCharId) || CHARACTERS[0];
+        const rival = CHARACTERS.find((c) => c.id !== storyChar.id) || CHARACTERS[1];
+        const enemy = new Combatant3D(rival, 2, true, false);
+        enemy.pos.set(7.5, 0, 0);
+        battleState.fighters.push(enemy);
+        showBanner(`📖 HISTORIA: ${storyChar.storyTitle.toUpperCase()}`, storyChar.storyText, '#fde047');
+      } else if (mode === 'tournament') {
+        const pool = CHARACTERS.filter((c) => c.id !== p1Ids[0]);
+        const pick = pool[(battleState.tournamentRound - 1) % pool.length] || CHARACTERS[1];
+        const enemy = new Combatant3D(pick, 2, true, false);
+        enemy.pos.set(7.5, 0, 0);
+        battleState.fighters.push(enemy);
+        showBanner(`🏆 TORNEO DEL PODER • RONDA ${battleState.tournamentRound}`, `RIVAL: ${pick.name.toUpperCase()}`, '#facc15');
+      } else if (mode === 'friends') {
+        const friend = battleState.selectedFriend || account.friends[0] || { name: 'Amigo_Z', code: 'SPK-1000-2000' };
+        const pool = CHARACTERS.filter((c) => c.id !== p1Ids[0]);
+        const pick = pool[1] || CHARACTERS[1];
+        const enemy = new Combatant3D(pick, 2, true, false);
+        enemy.pos.set(7.5, 0, 0);
+        battleState.fighters.push(enemy);
+        showBanner(`🤝 PELEA CONTRA ${friend.name.toUpperCase()}`, `CÓDIGO: ${friend.code}`, '#67e8f9');
+      } else if (mode === 'training') {
+        const dummyData = CHARACTERS.find((c) => c.id !== p1Ids[0]) || CHARACTERS[1];
+        const dummy = new Combatant3D(dummyData, 2, true, false);
+        dummy.pos.set(7.0, 0, 0);
+        battleState.fighters.push(dummy);
+        showBanner('🥋 MODO ENTRENAMIENTO', 'KI INFINITO ACTIVO · PRUEBA COMBOS, VUELO Y FASE LEGENDARIA', '#38bdf8');
+      } else {
+        const enemyIds = mode === 'team3v3'
+          ? ['feli_ue', 'dante_beast', 'juanfra_ssj2']
+          : [battleState.p2Roster[0] || 'feli_ue'];
+        enemyIds.forEach((eid, idx) => {
+          const edata = CHARACTERS.find((c) => c.id === eid) || CHARACTERS[1];
+          const ef = new Combatant3D(edata, 2, true, false);
+          ef.pos.set(7.5, 0, 0);
+          ef.rig.root.visible = idx === 0;
+          battleState.fighters.push(ef);
+        });
+        showBanner('¡COMIENZA LA BATALLA 3D!', 'CONTROLES EN TERCERA PERSONA ACTIVOS', '#fde047');
+      }
+
+      battleState.timer = mode === 'training' ? 999 : 120;
+      battleState.timerAcc = 0;
+      battleState.paused = false;
+      battleState.active = true;
+
+      document.getElementById('menuOverlay').classList.add('hidden');
+      document.getElementById('battleHud').classList.remove('hidden');
+      document.getElementById('cmdSwapBtn').classList.toggle('hidden', mode !== 'team3v3');
+      document.getElementById('hudModeLabel').textContent = modeLabelText(mode);
+      updateBattleHud();
+    }
+
+    function modeLabelText(mode) {
+      const map = {
+        quick: 'COMBATE RÁPIDO 1v1',
+        team3v3: 'BATALLA POR EQUIPOS 3v3',
+        tournament: `TORNEO DEL PODER (R${battleState.tournamentRound})`,
+        training: 'MODO ENTRENAMIENTO',
+        raid: 'RAID DE JEFES',
+        story: 'MODO HISTORIA',
+        friends: 'PELEA ENTRE AMIGOS'
+      };
+      return map[mode] || 'BATALLA 3D';
+    }
+
+    function checkBattleOutcome() {
+      if (!battleState.active) return;
+      const p1Alive = battleState.fighters.some((f) => f.team === 1 && f.state !== 'ko');
+      const p2Alive = battleState.fighters.some((f) => f.team === 2 && f.state !== 'ko');
+
+      if (!p1Alive || !p2Alive) {
+        battleState.active = false;
+        sfx.stopCharge();
+
+        const won = p1Alive && !p2Alive;
+        const rewardMap = {
+          quick: { zeni: won ? 4800 : 1200, xp: won ? 85 : 30 },
+          team3v3: { zeni: won ? 7500 : 2000, xp: won ? 120 : 45 },
+          tournament: { zeni: won ? 11500 : 2500, xp: won ? 160 : 50 },
+          training: { zeni: 600, xp: 25 },
+          raid: { zeni: won ? 16500 : 3500, xp: won ? 210 : 65 },
+          story: { zeni: won ? 8200 : 1800, xp: won ? 130 : 40 },
+          friends: { zeni: won ? 6400 : 2200, xp: won ? 105 : 40 }
+        };
+        const rew = rewardMap[battleState.mode] || { zeni: 2000, xp: 50 };
+        const lvUps = awardZeniAndXp(rew.zeni, rew.xp);
+
+        setTimeout(() => showEndModal(won, rew.zeni, rew.xp, lvUps), 950);
+      }
+    }
+
+    function showEndModal(won, zeniEarned, xpEarned, lvUps) {
+      const modal = document.getElementById('battleEndModal');
+      document.getElementById('endBadge').textContent = battleState.paused ? 'PAUSA' : won ? 'VICTORIA' : 'DERROTA';
+      document.getElementById('endTitle').textContent = battleState.paused
+        ? 'COMBATE EN PAUSA'
+        : won
+          ? '¡TRIUNFO EN LA ARENA 3D!'
+          : '¡DERROTA EN COMBATE!';
+      document.getElementById('endDesc').textContent = battleState.paused
+        ? 'Puedes reanudar tu batalla o volver al menú principal.'
+        : won
+          ? 'Has dominado el combate y sumado Zeni y experiencia a tu cuenta.'
+          : 'Sigue entrenando y desbloqueando personajes en la Tienda Zeni.';
+
+      document.getElementById('endRewardsBox').innerHTML = battleState.paused
+        ? `<span>Modo actual: ${modeLabelText(battleState.mode)}</span>`
+        : `<div>+${zeniEarned.toLocaleString('es-AR')} ZENI  •  +${xpEarned} XP${lvUps > 0 ? `  •  ¡SUBISTE A NIVEL ${account.level}!` : ''}</div>`;
+
+      document.getElementById('btnEndContinue').classList.toggle('hidden', !battleState.paused);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. ACTUALIZACIÓN DEL HUD MULTI-BARRA ESTILO SPARKING! ZERO
+    // -------------------------------------------------------------------------
+    const BAR_COLORS = [
+      'linear-gradient(90deg, #ef4444, #f97316)',
+      'linear-gradient(90deg, #eab308, #84cc16)',
+      'linear-gradient(90deg, #22c55e, #10b981)',
+      'linear-gradient(90deg, #06b6d4, #3b82f6)'
+    ];
+
+    function renderMultiLifeBar(hp, maxHp, hpBars, fillEl, barsCountEl, hpNumEl) {
+      const safeMax = Math.max(1, maxHp);
+      const ratio = Math.max(0, Math.min(1, hp / safeMax));
+      const totalSegments = Math.max(1, hpBars);
+      const scaled = ratio * totalSegments;
+      const activeBars = hp <= 0 ? 0 : Math.ceil(scaled);
+      const currentBarPct = hp <= 0 ? 0 : (scaled - Math.floor(scaled - 0.0001)) * 100;
+      const pctToUse = activeBars === 0 ? 0 : (currentBarPct <= 0 ? 100 : currentBarPct);
+
+      fillEl.style.width = `${pctToUse}%`;
+      fillEl.style.background = BAR_COLORS[(Math.max(1, activeBars) - 1) % BAR_COLORS.length];
+      barsCountEl.textContent = `x${activeBars}`;
+      hpNumEl.textContent = String(hp);
+    }
+
+    function updateBattleHud() {
+      const p1 = getActiveFighter(1) || battleState.fighters.find((f) => f.team === 1);
+      const p2 = getActiveFighter(2) || battleState.fighters.find((f) => f.team === 2);
+      if (!p1 || !p2) return;
+
+      document.getElementById('hudP1Name').textContent = p1.isLegendPhase ? `${p1.data.customKey} LEGENDARIO` : p1.data.name;
+      document.getElementById('hudP2Name').textContent = battleState.mode === 'raid' ? `JEFE ${p2.data.name}` : p2.data.name;
+
+      renderMultiLifeBar(
+        p1.hp, p1.maxHp, p1.data.hpBars,
+        document.getElementById('hudP1HpFill'),
+        document.getElementById('hudP1BarsCount'),
+        document.getElementById('hudP1HpNum')
+      );
+      renderMultiLifeBar(
+        p2.hp, p2.maxHp, p2.data.hpBars,
+        document.getElementById('hudP2HpFill'),
+        document.getElementById('hudP2BarsCount'),
+        document.getElementById('hudP2HpNum')
+      );
+
+      document.getElementById('hudP1KiFill').style.width = `${p1.ki}%`;
+      document.getElementById('hudP1SpkFill').style.width = `${p1.isSparking ? (p1.sparkingTimer / 9) * 100 : p1.sparkingGauge}%`;
+      document.getElementById('hudP2KiFill').style.width = `${p2.ki}%`;
+      document.getElementById('hudP2SpkFill').style.width = `${p2.isSparking ? (p2.sparkingTimer / 9) * 100 : p2.sparkingGauge}%`;
+
+      const p1ComboBox = document.getElementById('hudP1Combo');
+      if (p1.comboCount > 1) {
+        p1ComboBox.classList.remove('hidden');
+        document.getElementById('hudP1ComboNum').textContent = String(p1.comboCount);
+      } else {
+        p1ComboBox.classList.add('hidden');
+      }
+
+      const p2ComboBox = document.getElementById('hudP2Combo');
+      if (p2.comboCount > 1) {
+        p2ComboBox.classList.remove('hidden');
+        document.getElementById('hudP2ComboNum').textContent = String(p2.comboCount);
+      } else {
+        p2ComboBox.classList.add('hidden');
+      }
+
+      const p1Tags = [];
+      if (p1.isLegendPhase) p1Tags.push('🌿 LEGENDARIO');
+      if (p1.isSparking) p1Tags.push('🔥 SPARKING!');
+      if (p1.isFlying) p1Tags.push('🕊 VOLANDO');
+      document.getElementById('hudP1StatusTags').textContent = p1Tags.join(' · ');
+
+      const p2Tags = [];
+      if (p2.isLegendPhase) p2Tags.push('🌿 LEGENDARIO');
+      if (p2.isSparking) p2Tags.push('🔥 SPARKING!');
+      if (p2.isFlying) p2Tags.push('🕊 VOLANDO');
+      document.getElementById('hudP2StatusTags').textContent = p2Tags.join(' · ');
+
+      const p1PhotoKey = p1.isLegendPhase && p1.data.legendPhotoKey ? p1.data.legendPhotoKey : p1.data.basePhotoKey;
+      const p1Url = p1PhotoKey ? customPhotoUrls[p1PhotoKey] : null;
+      const p1Img = document.getElementById('hudP1Img');
+      const p1Init = document.getElementById('hudP1Init');
+      if (p1Url) {
+        p1Img.src = p1Url;
+        p1Img.classList.remove('hidden');
+        p1Init.classList.add('hidden');
+      } else {
+        p1Img.classList.add('hidden');
+        p1Init.classList.remove('hidden');
+        p1Init.textContent = p1.data.short.slice(0, 4);
+      }
+
+      const p2Url = p2.data.basePhotoKey ? customPhotoUrls[p2.data.basePhotoKey] : null;
+      const p2Img = document.getElementById('hudP2Img');
+      const p2Init = document.getElementById('hudP2Init');
+      if (p2Url) {
+        p2Img.src = p2Url;
+        p2Img.classList.remove('hidden');
+        p2Init.classList.add('hidden');
+      } else {
+        p2Img.classList.add('hidden');
+        p2Init.classList.remove('hidden');
+        p2Init.textContent = battleState.mode === 'raid' ? 'BOSS' : p2.data.short.slice(0, 4);
+      }
+
+      const legendBtn = document.getElementById('cmdLegendBtn');
+      legendBtn.disabled = !p1.canActivateLegendPhase();
+      legendBtn.title = p1.data.customKey
+        ? `Activar Fase Legendaria de ${p1.data.customKey} [T]`
+        : 'Solo disponible para Lolo, Feli, Juanfra y Dante';
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. RENDERIZADO DE MENÚS, TIENDA ZENI, AMIGOS Y FOTOS
+    // -------------------------------------------------------------------------
+    function renderModeAndRosterUI() {
+      document.querySelectorAll('.mode-tab').forEach((btn) => {
+        const isCurrent = btn.dataset.modeTab === battleState.mode;
+        if (btn.dataset.modeTab === 'shop') {
+          btn.className = isCurrent
+            ? 'mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-amber-400 text-slate-950'
+            : 'mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-amber-500/20 text-amber-300 border-amber-400/50';
+        } else {
+          btn.className = isCurrent
+            ? 'mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-cyan-500 text-slate-950'
+            : 'mode-tab spark-btn px-3 py-2 text-xs font-bold uppercase bg-slate-800 text-slate-200';
+        }
+      });
+
+      const isShop = battleState.mode === 'shop';
+      document.getElementById('combatSetupPanel').classList.toggle('hidden', isShop);
+      document.getElementById('shopPanel').classList.toggle('hidden', !isShop);
+      document.getElementById('shopPanel').classList.toggle('flex', isShop);
+
+      if (isShop) {
+        renderShopGrid();
+        return;
+      }
+
+      const is3v3 = battleState.mode === 'team3v3';
+      const maxSlots = is3v3 ? 3 : 1;
+      battleState.p1Roster = battleState.p1Roster.filter((id) => account.unlockedIds.includes(id)).slice(0, maxSlots);
+      if (battleState.p1Roster.length === 0) battleState.p1Roster = ['lolo_ui'];
+
+      document.getElementById('rosterPanelTitle').textContent = is3v3
+        ? 'EQUIPO 3v3 (HASTA 3 PERSONAJES)'
+        : 'TU LUCHADOR DESBLOQUEADO';
+      document.getElementById('teamSlotCounter').textContent = `${battleState.p1Roster.length} / ${maxSlots} SELECCIONADO`;
+
+      const grid = document.getElementById('unlockedRosterGrid');
+      grid.innerHTML = '';
+
+      CHARACTERS.filter((c) => account.unlockedIds.includes(c.id)).forEach((char) => {
+        const idxInTeam = battleState.p1Roster.indexOf(char.id);
+        const selected = idxInTeam !== -1;
+        const photoUrl = char.basePhotoKey ? customPhotoUrls[char.basePhotoKey] : null;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `rounded-2xl p-2.5 text-left border transition flex flex-col gap-1.5 ${
+          selected
+            ? 'bg-cyan-500/20 border-cyan-400 shadow-lg'
+            : 'bg-slate-900/80 border-white/10 hover:border-white/30'
+        }`;
+
+        card.innerHTML = `
+          <div class="w-full h-16 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center relative">
+            ${photoUrl
+              ? `<img src="${photoUrl}" alt="${char.name}" class="w-full h-full object-cover" />`
+              : `<span class="font-display font-bold text-xs text-cyan-300">${char.short}</span>`
+            }
+            ${selected ? `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 font-display text-[10px] font-bold">${is3v3 ? `#${idxInTeam + 1}` : 'ACTIVO'}</span>` : ''}
+          </div>
+          <div class="font-display text-xs sm:text-sm font-bold text-white truncate">${char.name}</div>
+          <div class="text-[10px] ${char.customKey ? 'text-lime-300' : 'text-slate-400'} truncate">
+            ${char.customKey ? `Fase Legendaria: ${char.customKey}` : `Barras Vida: x${char.hpBars}`}
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          sfx.unlock();
+          if (is3v3) {
+            if (selected && battleState.p1Roster.length > 1) {
+              battleState.p1Roster = battleState.p1Roster.filter((id) => id !== char.id);
+            } else if (!selected) {
+              if (battleState.p1Roster.length >= 3) battleState.p1Roster.shift();
+              battleState.p1Roster.push(char.id);
+            }
+          } else {
+            battleState.p1Roster = [char.id];
+          }
+          renderModeAndRosterUI();
+        });
+
+        grid.appendChild(card);
+      });
+
+      renderStageSelector();
+      renderModeSpecificBox();
+    }
+
+    function renderStageSelector() {
+      const box = document.getElementById('stageSelectorGrid');
+      box.innerHTML = '';
+      STAGES.forEach((st) => {
+        const active = battleState.stageId === st.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-xl p-2.5 text-left border transition ${
+          active ? 'bg-amber-400/20 border-amber-400 text-white' : 'bg-slate-900/80 border-white/10 text-slate-300 hover:border-white/25'
+        }`;
+        btn.innerHTML = `
+          <div class="font-display text-xs font-bold truncate">${st.name}</div>
+          <div class="text-[10px] text-slate-400 truncate mt-0.5">${st.badge}</div>
+        `;
+        btn.addEventListener('click', () => {
+          battleState.stageId = st.id;
+          buildStage3D(st.id);
+          renderStageSelector();
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function renderModeSpecificBox() {
+      const box = document.getElementById('modeSpecificBox');
+      const mode = battleState.mode;
+
+      if (mode === 'quick') {
+        const opts = CHARACTERS.filter((c) => c.id !== battleState.p1Roster[0]);
+        box.innerHTML = `
+          <div class="font-display text-xs font-bold uppercase text-cyan-300">RIVAL 1v1</div>
+          <select id="quickRivalSelect" class="w-full rounded-lg bg-slate-950 border border-white/15 px-2.5 py-1.5 text-xs text-white">
+            ${opts.map((o) => `<option value="${o.id}" ${battleState.p2Roster[0] === o.id ? 'selected' : ''}>${o.name}</option>`).join('')}
+          </select>
+        `;
+        document.getElementById('quickRivalSelect')?.addEventListener('change', (e) => {
+          battleState.p2Roster = [e.target.value];
+        });
+      } else if (mode === 'team3v3') {
+        box.innerHTML = `
+          <div class="font-display text-xs font-bold uppercase text-indigo-300">RELEVOS EN TIEMPO REAL</div>
+          <div>Selecciona hasta 3 personajes desbloqueados. Pulsa <strong class="text-white">[Q]</strong> o el botón <strong class="text-white">RELEVO 3v3</strong> en batalla para cambiar al siguiente compañero.</div>
+        `;
+      } else if (mode === 'tournament') {
+        box.innerHTML = `
+          <div class="font-display text-xs font-bold uppercase text-amber-300">TORNEO DEL PODER • RONDA ${battleState.tournamentRound}</div>
+          <div>Supera cada llave eliminatoria para acumular grandes premios de Zeni y XP.</div>
+        `;
+      } else if (mode === 'training') {
+        box.innerHTML = `
+          <div class="font-display text-xs font-bold uppercase text-sky-300">OPCIONES DE ENTRENAMIENTO</div>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="chkInfKi" type="checkbox" ${battleState.trainingInfiniteKi ? 'checked' : ''} />
+            <span>Ki Infinito para el jugador</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="chkPassiveDummy" type="checkbox" ${battleState.trainingDummyPassive ? 'checked' : ''} />
+            <span>Rival estático (sin atacar)</span>
+          </label>
+        `;
+        document.getElementById('chkInfKi')?.addEventListener('change', (e) => {
+          battleState.trainingInfiniteKi = e.target.checked;
+        });
+        document.getElementById('chkPassiveDummy')?.addEventListener('change', (e) => {
+          battleState.trainingDummyPassive = e.target.checked;
+        });
+      } else if (mode === 'raid') {
+        box.innerHTML = `
+          <div class="font-display text-xs font-bold uppercase text-rose-400">RAID DE JEFES: BROLY LEGENDARIO</div>
+          <div>Enfréntate a un jefe colosal con barra de vida multiplicada y golpes pesados. Recompensa alta en Zeni y XP.</div>
+        `;
+      } else if (mode === 'story') {
+        box.innerHTML = `
+          <div class="font-display text-xs font-bold uppercase text-amber-300">HISTORIA DEL PERSONAJE</div>
+          <select id="storyCharSelect" class="w-full rounded-lg bg-slate-950 border border-white/15 px-2.5 py-1.5 text-xs text-white">
+            ${CHARACTERS.map((c) => `<option value="${c.id}" ${battleState.storyCharId === c.id ? 'selected' : ''}>${c.name} — ${c.storyTitle}</option>`).join('')}
+          </select>
+        `;
+        document.getElementById('storyCharSelect')?.addEventListener('change', (e) => {
+          battleState.storyCharId = e.target.value;
+        });
+      } else if (mode === 'friends') {
+        if (!account.friends.length) {
+          box.innerHTML = `<div class="text-amber-300">No tienes amigos agregados aún. Abre <strong>👥 AMIGOS</strong> para agregar por Código de Amigos.</div>`;
+        } else {
+          if (!battleState.selectedFriend) battleState.selectedFriend = account.friends[0];
+          box.innerHTML = `
+            <div class="font-display text-xs font-bold uppercase text-cyan-300">ELEGIR AMIGO PARA PELEAR</div>
+            <select id="friendMatchSelect" class="w-full rounded-lg bg-slate-950 border border-white/15 px-2.5 py-1.5 text-xs text-white">
+              ${account.friends.map((fr, idx) => `<option value="${idx}" ${battleState.selectedFriend?.code === fr.code ? 'selected' : ''}>${fr.name} (${fr.code}) · Nv.${fr.level}</option>`).join('')}
+            </select>
+          `;
+          document.getElementById('friendMatchSelect')?.addEventListener('change', (e) => {
+            battleState.selectedFriend = account.friends[Number(e.target.value)] || account.friends[0];
+          });
+        }
+      }
+    }
+
+    function renderShopGrid() {
+      const grid = document.getElementById('shopGrid');
+      grid.innerHTML = '';
+
+      CHARACTERS.filter((c) => !c.starter).forEach((char) => {
+        const owned = account.unlockedIds.includes(char.id);
+        const canAfford = account.zeni >= char.price;
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-slate-950/85 border border-white/15 p-4 flex flex-col justify-between gap-3';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-display text-base font-bold text-white">${char.name}</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40 font-display text-xs font-bold text-amber-300">
+                ${char.price.toLocaleString('es-AR')} ZENI
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1">
+              Vida: x${char.hpBars} (${(char.hpBars * char.hpPerBar).toLocaleString('es-AR')}) · ATK x${char.atk.toFixed(2)}
+              ${char.customKey ? ` · <span class="text-lime-300">Fase Legendaria (${char.customKey})</span>` : ''}
+            </div>
+            <div class="text-xs text-slate-300 mt-1.5">Definitiva: <strong class="text-sky-300">${char.ultName}</strong></div>
+          </div>
+
+          <button type="button" ${owned || !canAfford ? 'disabled' : ''} class="spark-btn w-full py-2.5 text-xs font-bold uppercase ${
+            owned
+              ? 'bg-emerald-900/70 text-emerald-300'
+              : canAfford
+                ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950'
+                : 'bg-slate-800 text-slate-400'
+          }">
+            ${owned ? '✓ DESBLOQUEADO' : canAfford ? `COMPRAR (${char.price.toLocaleString('es-AR')} ZENI)` : 'ZENI INSUFICIENTE'}
+          </button>
+        `;
+
+        const btn = card.querySelector('button');
+        if (!owned && canAfford) {
+          btn.addEventListener('click', () => {
+            sfx.unlock();
+            account.zeni -= char.price;
+            account.unlockedIds.push(char.id);
+            saveAccount();
+            sfx.transform(false);
+            showBanner(`¡${char.name.toUpperCase()} DESBLOQUEADO!`, 'LISTO PARA USAR EN TODOS LOS MODOS', '#fde047');
+            renderShopGrid();
+          });
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function renderFriendsModal() {
+      document.getElementById('friendsMyCode').textContent = account.friendCode;
+      const list = document.getElementById('friendsListContainer');
+      list.innerHTML = '';
+
+      if (account.friends.length === 0) {
+        list.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">Aún no agregaste amigos por código.</div>';
+        return;
+      }
+
+      account.friends.forEach((fr, idx) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-xl bg-slate-950 border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div>
+            <div class="font-display text-sm font-bold text-white">${fr.name} <span class="text-xs text-amber-300">· Nv.${fr.level}</span></div>
+            <div class="text-xs text-cyan-300 font-display">${fr.code}</div>
+          </div>
+          <button type="button" class="spark-btn px-3 py-1.5 bg-rose-950 text-rose-300 text-xs font-bold">Quitar</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          account.friends.splice(idx, 1);
+          saveAccount();
+          renderFriendsModal();
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function matchFileToPhotoSlot(filename) {
+      const low = filename.toLowerCase().replace(/[-_]/g, ' ');
+      const leg = low.includes('legend');
+      if (low.includes('lolo')) return leg ? 'lolo_legend' : 'lolo_ui';
+      if (low.includes('feli')) return leg ? 'feli_legend' : 'feli_ue';
+      if (low.includes('dante')) return leg ? 'dante_legend' : 'dante_beast';
+      if (low.includes('juanfra')) return leg ? 'juanfra_legend' : 'juanfra_ssj2';
+      return null;
+    }
+
+    function renderPhotoSlotsModal() {
+      const grid = document.getElementById('photoSlotsGrid');
+      grid.innerHTML = '';
+      let count = 0;
+
+      PHOTO_SLOTS.forEach((slot) => {
+        const url = customPhotoUrls[slot.key];
+        if (url) count += 1;
+
+        const el = document.createElement('div');
+        el.className = 'rounded-xl bg-slate-950 border border-white/10 p-2.5 flex items-center gap-3';
+        el.innerHTML = `
+          <div class="w-12 h-12 rounded-lg bg-slate-900 overflow-hidden flex items-center justify-center shrink-0">
+            ${url ? `<img src="${url}" alt="${slot.label}" class="w-full h-full object-cover" />` : `<span class="text-[10px] font-display text-slate-400">3D</span>`}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-display text-xs font-bold text-white truncate">${slot.label}</div>
+            <div class="text-[10px] text-slate-400 truncate">${slot.hint}</div>
+            <label class="mt-1 inline-block px-2 py-0.5 rounded bg-slate-800 text-lime-300 font-display text-[10px] font-bold cursor-pointer">
+              Elegir Imagen
+              <input type="file" accept="image/*" class="hidden slot-photo-inp" data-key="${slot.key}" />
+            </label>
+          </div>
+        `;
+        grid.appendChild(el);
+      });
+
+      document.getElementById('photoLoadSummary').textContent = `${count} / 8 imágenes cargadas`;
+
+      grid.querySelectorAll('.slot-photo-inp').forEach((inp) => {
+        inp.addEventListener('change', (e) => {
+          const f = e.target.files?.[0];
+          const k = e.target.dataset.key;
+          if (f && k) {
+            if (customPhotoUrls[k]) URL.revokeObjectURL(customPhotoUrls[k]);
+            customPhotoUrls[k] = URL.createObjectURL(f);
+            renderPhotoSlotsModal();
+            renderModeAndRosterUI();
+          }
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. EVENTOS DE ENTRADA (TECLADO, CLICK IZQ/DER, BOTÓN LATERAL CÁMARA)
+    // -------------------------------------------------------------------------
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    threeCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    threeCanvas.addEventListener('mousedown', (e) => {
+      sfx.unlock();
+
+      if (e.button === 3 || e.button === 4 || (e.buttons & 8) || (e.buttons & 16)) {
+        battleState.cameraSideButtonDown = true;
+        battleState.lastMouseX = e.clientX;
+        battleState.lastMouseY = e.clientY;
+        return;
+      }
+
+      if (!battleState.active || battleState.paused) return;
+      const p1 = getActiveFighter(1);
+      if (!p1) return;
+
+      if (e.button === 0) {
+        p1.performPunch();
+      } else if (e.button === 2) {
+        p1.performUltimate();
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 3 || e.button === 4 || !(e.buttons & 24)) {
+        battleState.cameraSideButtonDown = false;
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const sideHeld = battleState.cameraSideButtonDown || Boolean(e.buttons & 8) || Boolean(e.buttons & 16);
+      if (!sideHeld) {
+        battleState.lastMouseX = e.clientX;
+        battleState.lastMouseY = e.clientY;
+        return;
+      }
+      const dx = e.clientX - battleState.lastMouseX;
+      const dy = e.clientY - battleState.lastMouseY;
+      battleState.lastMouseX = e.clientX;
+      battleState.lastMouseY = e.clientY;
+
+      battleState.camYaw -= dx * 0.0085;
+      battleState.camPitch = THREE.MathUtils.clamp(battleState.camPitch + dy * 0.0065, -0.15, 0.85);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (['Space', 'ControlLeft', 'ControlRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      const wasDown = battleState.keys.has(e.code);
+      battleState.keys.add(e.code);
+
+      if (!battleState.active || battleState.paused) return;
+      const p1 = getActiveFighter(1);
+      const p2 = getActiveFighter(2);
+      if (!p1) return;
+
+      if (!wasDown) {
+        if (e.code === 'Space') {
+          const now = performance.now();
+          if (now - battleState.lastSpaceTap < 310) {
+            p1.toggleFlight();
+            battleState.lastSpaceTap = 0;
+          } else {
+            battleState.lastSpaceTap = now;
+          }
+        } else if (e.code === 'ControlLeft' || e.code === 'ControlRight') {
+          p1.performSpecial();
+        } else if (e.code === 'KeyT') {
+          p1.activateLegendPhase();
+        } else if (e.code === 'KeyR') {
+          p1.activateSparking();
+        } else if (e.code === 'KeyV') {
+          p1.performZVanish(p2);
+        } else if (e.code === 'KeyC') {
+          p1.counterWindow = 0.28;
+          p1.performSuperCounter(p2);
+        } else if (e.code === 'KeyQ') {
+          swapTeamFighter3v3();
+        } else if (e.code === 'Escape') {
+          battleState.paused = true;
+          sfx.stopCharge();
+          showEndModal(false, 0, 0, 0);
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      battleState.keys.delete(e.code);
+      if (e.code === 'KeyE') {
+        sfx.stopCharge();
+      }
+    });
+
+    document.getElementById('cmdVanishBtn').addEventListener('click', () => getActiveFighter(1)?.performZVanish(getActiveFighter(2)));
+    document.getElementById('cmdCounterBtn').addEventListener('click', () => {
+      const p1 = getActiveFighter(1);
+      if (p1) { p1.counterWindow = 0.28; p1.performSuperCounter(getActiveFighter(2)); }
+    });
+    document.getElementById('cmdSparkingBtn').addEventListener('click', () => getActiveFighter(1)?.activateSparking());
+    document.getElementById('cmdLegendBtn').addEventListener('click', () => getActiveFighter(1)?.activateLegendPhase());
+    document.getElementById('cmdSwapBtn').addEventListener('click', swapTeamFighter3v3);
+    document.getElementById('cmdSpecialBtn').addEventListener('click', () => getActiveFighter(1)?.performSpecial());
+    document.getElementById('cmdUltBtn').addEventListener('click', () => getActiveFighter(1)?.performUltimate());
+
+    document.getElementById('btnBattlePause').addEventListener('click', () => {
+      if (!battleState.active) return;
+      battleState.paused = true;
+      sfx.stopCharge();
+      showEndModal(false, 0, 0, 0);
+    });
+
+    document.getElementById('btnEndContinue').addEventListener('click', () => {
+      battleState.paused = false;
+      document.getElementById('battleEndModal').classList.add('hidden');
+      document.getElementById('battleEndModal').classList.remove('flex');
+    });
+
+    document.getElementById('btnEndRetry').addEventListener('click', () => {
+      document.getElementById('battleEndModal').classList.add('hidden');
+      document.getElementById('battleEndModal').classList.remove('flex');
+      startBattleSession();
+    });
+
+    document.getElementById('btnEndMenu').addEventListener('click', () => {
+      battleState.active = false;
+      battleState.paused = false;
+      sfx.stopCharge();
+      clearArenaEntities();
+      document.getElementById('battleEndModal').classList.add('hidden');
+      document.getElementById('battleEndModal').classList.remove('flex');
+      document.getElementById('battleHud').classList.add('hidden');
+      document.getElementById('menuOverlay').classList.remove('hidden');
+      renderModeAndRosterUI();
+    });
+
+    document.getElementById('launchBattleBtn').addEventListener('click', startBattleSession);
+
+    document.querySelectorAll('.mode-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sfx.unlock();
+        battleState.mode = btn.dataset.modeTab;
+        renderModeAndRosterUI();
+      });
+    });
+
+    const acctModal = document.getElementById('accountModal');
+    document.getElementById('btnAccountModal').addEventListener('click', () => {
+      document.getElementById('inputNickname').value = account.nickname;
+      document.getElementById('inputTag').value = account.tag;
+      document.getElementById('modalFriendCodePreview').textContent = account.friendCode;
+      acctModal.classList.remove('hidden');
+      acctModal.classList.add('flex');
+    });
+    document.getElementById('closeAcctModalBtn').addEventListener('click', () => {
+      acctModal.classList.add('hidden');
+      acctModal.classList.remove('flex');
+    });
+    document.getElementById('btnSaveAccount').addEventListener('click', () => {
+      account.nickname = document.getElementById('inputNickname').value.trim() || account.nickname;
+      account.tag = document.getElementById('inputTag').value.trim() || account.tag;
+      saveAccount();
+      acctModal.classList.add('hidden');
+      acctModal.classList.remove('flex');
+    });
+    document.getElementById('btnResetAccount').addEventListener('click', () => {
+      const code = account.friendCode;
+      account = createFreshAccount('Guerrero Lolo', 'Patio Zero');
+      account.friendCode = code;
+      saveAccount();
+      battleState.p1Roster = ['lolo_ui'];
+      document.getElementById('inputNickname').value = account.nickname;
+      document.getElementById('inputTag').value = account.tag;
+      renderModeAndRosterUI();
+    });
+
+    const friendsModal = document.getElementById('friendsModal');
+    document.getElementById('btnFriendsModal').addEventListener('click', () => {
+      renderFriendsModal();
+      friendsModal.classList.remove('hidden');
+      friendsModal.classList.add('flex');
+    });
+    document.getElementById('closeFriendsModalBtn').addEventListener('click', () => {
+      friendsModal.classList.add('hidden');
+      friendsModal.classList.remove('flex');
+      renderModeSpecificBox();
+    });
+    document.getElementById('btnAddFriend').addEventListener('click', () => {
+      const rawCode = document.getElementById('friendCodeInput').value.trim().toUpperCase();
+      if (!rawCode) return;
+      const alias = document.getElementById('friendAliasInput').value.trim() || `Amigo_${rawCode.slice(-4)}`;
+      if (!account.friends.some((f) => f.code === rawCode)) {
+        account.friends.push({ code: rawCode, name: alias, level: Math.max(1, account.level + 2) });
+        saveAccount();
+      }
+      document.getElementById('friendCodeInput').value = '';
+      document.getElementById('friendAliasInput').value = '';
+      renderFriendsModal();
+    });
+
+    const photosModal = document.getElementById('photosModal');
+    document.getElementById('btnPhotosModal').addEventListener('click', () => {
+      renderPhotoSlotsModal();
+      photosModal.classList.remove('hidden');
+      photosModal.classList.add('flex');
+    });
+    document.getElementById('closePhotosModalBtn').addEventListener('click', () => {
+      photosModal.classList.add('hidden');
+      photosModal.classList.remove('flex');
+      renderModeAndRosterUI();
+    });
+    document.getElementById('multiPhotoInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      files.forEach((file, idx) => {
+        const key = matchFileToPhotoSlot(file.name) || (PHOTO_SLOTS[idx] ? PHOTO_SLOTS[idx].key : null);
+        if (key) {
+          if (customPhotoUrls[key]) URL.revokeObjectURL(customPhotoUrls[key]);
+          customPhotoUrls[key] = URL.createObjectURL(file);
+        }
+      });
+      renderPhotoSlotsModal();
+      renderModeAndRosterUI();
+    });
+
+    document.getElementById('btnSoundToggle').addEventListener('click', () => {
+      const muted = sfx.toggleMute();
+      document.getElementById('btnSoundToggle').textContent = muted ? '🔇 MUTE' : '🔊 SFX';
+    });
+
+    // -------------------------------------------------------------------------
+    // 12. BUCLE DE RENDERIZADO 3D EN TERCERA PERSONA
+    // -------------------------------------------------------------------------
+    let bannerTimer = null;
+    function showBanner(title, sub, color = '#fde047') {
+      const box = document.getElementById('bannerBox');
+      const tEl = document.getElementById('bannerTitle');
+      const sEl = document.getElementById('bannerSub');
+      tEl.textContent = title;
+      tEl.style.color = color;
+      sEl.textContent = sub;
+      box.classList.remove('opacity-0');
+      box.classList.add('opacity-100');
+      if (bannerTimer) clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => {
+        box.classList.remove('opacity-100');
+        box.classList.add('opacity-0');
+      }, 1750);
+    }
+
+    function triggerFlash(color = '#ffffff') {
+      const el = document.getElementById('cinematicFlash');
+      el.style.backgroundColor = color;
+      el.classList.remove('hidden', 'flash-anim');
+      void el.offsetWidth;
+      el.classList.add('flash-anim');
+      setTimeout(() => el.classList.add('hidden'), 460);
+    }
+
+    function updateThirdPersonCamera() {
+      const p1 = getActiveFighter(1) || battleState.fighters.find((f) => f.team === 1);
+      const p2 = getActiveFighter(2) || battleState.fighters.find((f) => f.team === 2);
+
+      if (!p1) {
+        camera.position.set(0, 7.5, 16);
+        camera.lookAt(0, 2.2, 0);
+        return;
+      }
+
+      const dist = p1.state === 'ultimate' ? 7.4 : battleState.camDist;
+      const horizDist = Math.cos(battleState.camPitch) * dist;
+      const vertDist = Math.sin(battleState.camPitch) * dist + 2.4;
+
+      let baseYaw = p1.yaw + Math.PI;
+      if (p2 && !battleState.cameraSideButtonDown) {
+        const toOpp = Math.atan2(p2.pos.x - p1.pos.x, p2.pos.z - p1.pos.z);
+        baseYaw = toOpp + Math.PI;
+      }
+
+      const yaw = baseYaw + battleState.camYaw;
+      const desiredPos = new THREE.Vector3(
+        p1.pos.x + Math.sin(yaw) * horizDist,
+        Math.max(1.2, p1.pos.y + vertDist),
+        p1.pos.z + Math.cos(yaw) * horizDist
+      );
+
+      camera.position.lerp(desiredPos, 0.16);
+
+      if (battleState.shake > 0.01) {
+        camera.position.x += (Math.random() - 0.5) * battleState.shake;
+        camera.position.y += (Math.random() - 0.5) * battleState.shake;
+        battleState.shake = Math.max(0, battleState.shake - 0.035);
+      }
+
+      const lookTarget = p2
+        ? p1.pos.clone().lerp(p2.pos, 0.35).add(new THREE.Vector3(0, 2.2, 0))
+        : p1.pos.clone().add(new THREE.Vector3(0, 2.2, 0));
+      camera.lookAt(lookTarget);
+    }
+
+    let prevTime = performance.now();
+    function animate3D(now) {
+      const dt = Math.min((now - prevTime) / 1000, 0.05);
+      prevTime = now;
+
+      if (battleState.hitStop > 0) {
+        battleState.hitStop = Math.max(0, battleState.hitStop - dt);
+      } else if (battleState.active && !battleState.paused) {
+        if (battleState.mode !== 'training') {
+          battleState.timerAcc += dt;
+          if (battleState.timerAcc >= 1) {
+            battleState.timerAcc -= 1;
+            battleState.timer = Math.max(0, battleState.timer - 1);
+            document.getElementById('hudTimer').textContent = String(battleState.timer);
+            if (battleState.timer <= 0) {
+              const p1 = getActiveFighter(1);
+              const p2 = getActiveFighter(2);
+              const loser = (p1?.hp || 0) < (p2?.hp || 0) ? p1 : p2;
+              if (loser) {
+                loser.hp = 0;
+                loser.state = 'ko';
+                checkBattleOutcome();
+              }
+            }
+          }
+        }
+
+        const p1 = getActiveFighter(1);
+        const p2 = getActiveFighter(2);
+
+        battleState.fighters.forEach((f) => {
+          if (f.rig.root.visible) {
+            f.update(dt, f.team === 1 ? p2 : p1);
+          }
+        });
+
+        for (let i = battleState.projectiles.length - 1; i >= 0; i--) {
+          const pr = battleState.projectiles[i];
+          pr.mesh.position.addScaledVector(pr.vel, dt);
+          pr.life -= dt;
+
+          const target = pr.owner.team === 1 ? p2 : p1;
+          if (target && target.state !== 'ko') {
+            const targetCenter = target.pos.clone().add(new THREE.Vector3(0, 2.0, 0));
+            if (pr.mesh.position.distanceTo(targetCenter) < 1.85) {
+              target.receiveHit(pr.damage, pr.owner, false);
+              spawnShockwave3D(target.pos, pr.color, 3.0);
+              sfx.punch(2);
+              effectsGroup.remove(pr.mesh);
+              battleState.projectiles.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (pr.life <= 0) {
+            effectsGroup.remove(pr.mesh);
+            battleState.projectiles.splice(i, 1);
+          }
+        }
+
+        for (let i = battleState.beams.length - 1; i >= 0; i--) {
+          const bm = battleState.beams[i];
+          bm.life -= dt;
+          const target = bm.owner.team === 1 ? p2 : p1;
+
+          if (target && target.state !== 'ko' && !bm.hitApplied && bm.life < 0.55) {
+            const toTarget = new THREE.Vector3().subVectors(target.pos, bm.owner.pos).setY(0);
+            const along = toTarget.dot(bm.fwd);
+            const perp = toTarget.clone().addScaledVector(bm.fwd, -along).length();
+            if (along > 0 && along < 25 && perp < 2.6) {
+              bm.hitApplied = true;
+              target.receiveHit(bm.damage, bm.owner, false);
+              spawnShockwave3D(target.pos, 0xfde047, 6.0);
+              sfx.ultimate();
+            }
+          }
+
+          if (bm.life <= 0) {
+            effectsGroup.remove(bm.mesh);
+            battleState.beams.splice(i, 1);
+          }
+        }
+
+        updateBattleHud();
+      }
+
+      updateThirdPersonCamera();
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate3D);
+    }
+
+    // Arranque inicial
+    buildStage3D(battleState.stageId);
+    refreshAccountHeader();
+    renderModeAndRosterUI();
+    requestAnimationFrame(animate3D);
+  </script>
+</body>
+</html>
